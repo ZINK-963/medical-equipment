@@ -4,24 +4,59 @@ import {Header,Footer,BottomNav} from './components/Layout';
 import ProductCard from './components/ProductCard';
 import ProductImage,{getProductImages} from './components/ProductImage';
 import Toast from './components/Toast';
-import {api} from './services/api';
+import {api,isDemoFrontend} from './services/api';
 import {useStore} from './context/StoreContext';
 import {demoAdmin,demoCustomer,demoLists,demoOrders,demoProducts,demoQuotes} from './data/demoData';
-import {ArrowLeft,ArrowUpRight,Activity,ShieldCheck,Headphones,Truck,RotateCcw,Grid3X3,Search as SearchIcon,GitCompareArrows,Minus,Plus,Trash2,Check} from 'lucide-react';
+import {ArrowLeft,ArrowUpRight,ArrowDownLeft,Activity,ShieldCheck,Headphones,Truck,RotateCcw,Grid3X3,Search as SearchIcon,GitCompareArrows,Minus,Plus,Trash2,Check,HeartPulse,Pill,Syringe,Stethoscope,Play,ChevronLeft,ChevronRight,ShoppingCart} from 'lucide-react';
 
 function SectionTitle({title,subtitle,link='/products'}){return <div className="section-title"><div><h2>{title}</h2>{subtitle&&<p>{subtitle}</p>}</div><Link to={link}>مشاهده همه <ArrowLeft size={17}/></Link></div>}
 function ProductGrid({items,empty='محصولی یافت نشد'}){return items.length?<div className="product-grid">{items.map(p=><ProductCard key={p.id} product={p}/>)}</div>:<div className="empty-state"><SearchIcon/><h3>{empty}</h3></div>}
 
 function Home(){
-  const [categories,setCategories]=useState([]),[featured,setFeatured]=useState([]),[bestsellers,setBestsellers]=useState([]),[onSale,setOnSale]=useState([]),[brands,setBrands]=useState([]),[error,setError]=useState('');
-  useEffect(()=>{let active=true;Promise.all([api.categories(),api.products({featured:'true',limit:'8'}),api.products({bestSeller:'true',limit:'8'}),api.products({onSale:'true',limit:'8'}),api.brands()]).then(([c,f,b,s,br])=>{if(active){setCategories(c);setFeatured(f.items);setBestsellers(b.items);setOnSale(s.items);setBrands(br)}}).catch(err=>{if(active)setError(err.message)});return()=>{active=false}},[]);
+  const [featured,setFeatured]=useState([]),[bestsellers,setBestsellers]=useState([]),[onSale,setOnSale]=useState([]),[brands,setBrands]=useState([]),[error,setError]=useState('');
+  const [activeSlide,setActiveSlide]=useState(0);
+  useEffect(()=>{let active=true;Promise.all([api.products({featured:'true',limit:'8'}),api.products({bestSeller:'true',limit:'8'}),api.products({onSale:'true',limit:'8'}),api.brands()]).then(([f,b,s,br])=>{if(active){setFeatured(f.items);setBestsellers(b.items);setOnSale(s.items);setBrands(br);setError('')}}).catch(err=>{if(active)setError(err.message)});return()=>{active=false}},[]);
+  const slides=[
+    {badge:'سلامت شما، اولویت ماست',title:'تجهیزات پزشکی،',highlight:'با انتخابی مطمئن‌تر',description:'ارائه تجهیزات پزشکی پیشرفته و محصولات با کیفیت برای مراقبت بهتر از سلامتی شما'},
+    {badge:'انتخاب آگاهانه، مراقبت بهتر',title:'همراه سلامت،',highlight:'در تمام لحظه‌ها',description:'برای خانه و مراکز درمانی، انتخابی ساده‌تر و مطمئن‌تر را تجربه کنید.'},
+    {badge:'کیفیت در کنار آرامش',title:'مراقبت از سلامت،',highlight:'با اطمینان بیشتر',description:'تجهیزات موردنیاز خود را در فضایی روشن، ساده و دلنشین پیدا کنید.'}
+  ];
+  const slide=slides[activeSlide];
+  const categoryCards=[
+    {title:'ویدیو معرفی',subtitle:'با سینا مد بیشتر آشنا شوید',to:'/about',type:'video'},
+    {title:'دارو و مکمل‌ها',subtitle:'سلامتی، در کنار شما',to:'/category/medicine',icon:Pill},
+    {title:'لوازم پزشکی عمومی',subtitle:'کیفیت و اطمینان در خرید',to:'/category/consumable',icon:Stethoscope},
+    {title:'تجهیزات درمانی',subtitle:'درمان حرفه‌ای، زندگی سالم‌تر',to:'/category/rehab',icon:Syringe},
+    {title:'تجهیزات تشخیصی',subtitle:'دقت بیشتر، تشخیص بهتر',to:'/category/diagnostic',icon:HeartPulse}
+  ];
   return <>
-    {error&&<div className="container form-error" role="alert">بارگذاری فروشگاه کامل نشد: {error}</div>}
-    <section className="hero"><div className="container hero-inner"><div className="hero-copy"><span className="eyebrow"><span className="eyebrow-signal"/> دقت در انتخاب، آرامش در مراقبت</span><h1>تجهیزات پزشکی،<br/><em>با انتخابی مطمئن‌تر</em></h1><p>از مراقبت روزمره تا تجهیزات تخصصی؛ انتخابی آگاهانه با اطلاعات روشن و همراهی سینا تجهیز.</p><div className="hero-actions"><Link className="primary" to="/products">کاوش محصولات <ArrowUpRight size={18}/></Link><Link className="secondary" to="/finder">راهنمای انتخاب <ArrowLeft size={17}/></Link></div><div className="hero-trust"><span><ShieldCheck/> ضمانت اصالت کالا</span><span><Truck/> ارسال امن</span><span><Headphones/> مشاوره تخصصی</span></div></div><div className="hero-visual" aria-label="محصول منتخب سینا تجهیز"><div className="hero-orbit" aria-hidden="true"><i/><i/><i/><span className="hero-orbit-core"><Activity/></span><span className="hero-orbit-dot dot-a"/><span className="hero-orbit-dot dot-b"/></div><div className="hero-glass-note"><span className="hero-note-icon"><ShieldCheck size={18}/></span><span><small>از انتخاب تا مراقبت</small><strong>همراه مطمئن سلامت</strong></span></div>{featured[0]&&<Link className="hero-product-float" to={`/product/${featured[0].slug}`}><span className="hero-product-kicker">پیشنهاد منتخب</span><strong>{featured[0].name}</strong><span className="hero-product-bottom"><b>{featured[0].price.toLocaleString('fa-IR')} <small>تومان</small></b><i><ArrowUpRight size={17}/></i></span></Link>}</div></div></section>
-    <section className="category-strip container"><div className="category-grid">{categories.slice(0,8).map((c,i)=><Link key={c.id} to={`/category/${c.slug}`}><div className={`category-icon c${i%4}`}>{['⌂','◉','✚','♢','♿','⚕','⌬','☻'][i]}</div><strong>{c.shortName||c.name}</strong><span>مشاهده محصولات</span></Link>)}</div></section>
+    <section className="hero redesign-hero">
+      <img className="hero-art" src={`${import.meta.env.BASE_URL}images/sina-med-hero.png`} alt="" aria-hidden="true"/>
+      <div className="hero-inner container">
+        <div className="hero-copy">
+          <span className="eyebrow"><i/> {slide.badge}</span>
+          <h1>{slide.title}<br/><em>{slide.highlight}</em></h1>
+          <p>{slide.description}</p>
+          <div className="hero-actions"><Link className="primary" to="/products">مشاهده محصولات <ShoppingCart size={18}/></Link><Link className="secondary" to="/about">بیشتر بدانید <ArrowDownLeft size={18}/></Link></div>
+          <div className="hero-trust"><span><Truck/> ارسال سریع</span><span><Headphones/> پشتیبانی تخصصی</span><span><ShieldCheck/> ضمانت اصالت/ارسال</span></div>
+        </div>
+      </div>
+      <div className="hero-controls" aria-label="اسلایدهای معرفی">
+        <div className="hero-dots">{slides.map((item,index)=><button key={item.badge} className={index===activeSlide?'active':''} onClick={()=>setActiveSlide(index)} aria-label={`اسلاید ${index+1}`} aria-pressed={index===activeSlide}/>)}</div>
+        <button className="hero-arrow" onClick={()=>setActiveSlide(index=>(index+slides.length-1)%slides.length)} aria-label="اسلاید قبلی"><ChevronRight/></button>
+        <button className="hero-arrow" onClick={()=>setActiveSlide(index=>(index+1)%slides.length)} aria-label="اسلاید بعدی"><ChevronLeft/></button>
+      </div>
+    </section>
+    <section className="category-showcase container" aria-label="دسته‌بندی‌های منتخب">
+      {error&&<div className="container form-error" role="alert">بارگذاری محصولات کامل نشد: {error}</div>}
+      {categoryCards.map(card=><Link key={card.title} className={`showcase-card${card.type?` showcase-card-${card.type}`:''}`} to={card.to}>
+        {card.type==='video'?<div className="showcase-video" aria-hidden="true"><div className="monitor-frame"><Activity/><span>HEALTH • SINA MED</span></div><i><Play fill="currentColor"/></i></div>:<div className="showcase-icon"><card.icon/></div>}
+        <span className="showcase-copy"><strong>{card.title}</strong><small>{card.subtitle}</small></span>
+      </Link>)}
+    </section>
     <section className="container section"><SectionTitle title="پیشنهادهای منتخب" subtitle="محصولات ویژه و منتخب برای خرید مطمئن"/><ProductGrid items={featured}/></section>
     <section className="campaign container"><div><span>مراقبت هوشمند از خانه</span><h2>تجهیزات خانگی مطمئن، برای آرامش بیشتر</h2><Link to="/category/home">مشاهده تجهیزات خانگی <ArrowLeft size={17}/></Link></div><div className="campaign-icons"><b>BP</b><b>SpO₂</b><b>☁</b></div></section>
-    <section className="container section"><SectionTitle title="پرفروش‌های سینا تجهیز" subtitle="بر پایه محبوبیت و خرید مشتریان"/><ProductGrid items={bestsellers}/></section>
+    <section className="container section"><SectionTitle title="پرفروش‌های سینا مد" subtitle="محصولات نمایشی برای تجربه فروشگاه"/><ProductGrid items={bestsellers}/></section>
     <section className="container section"><SectionTitle title="فرصت‌های ویژه" subtitle="خریدی هوشمندانه با تخفیف‌های محدود" link="/offers"/><ProductGrid items={onSale}/></section>
     <section className="brands container"><SectionTitle title="برندهای منتخب" subtitle="همراه با برندهای معتبر و شناخته‌شده"/><div className="brand-row">{brands.map(b=><Link key={b.id} to={`/brand/${b.slug}`}><strong>{b.name}</strong><small>{b.country}</small></Link>)}</div></section>
   </>;
@@ -218,6 +253,7 @@ function Checkout(){
   const subtotal=detailed.reduce((s,x)=>s+x.product.price*x.line.quantity,0),shipping=settings?(subtotal>=settings.freeShippingThreshold?0:settings.shippingFee):0,total=subtotal+shipping;
   const submit=async(e)=>{
     e.preventDefault();
+    if(isDemoFrontend){notify('این نسخه فقط برای نمایش است؛ سفارش به سرور ارسال نمی‌شود.','error');return}
     if(demoMode){notify('در حساب نمایشی امکان ثبت سفارش واقعی وجود ندارد','error');return}
     setSubmitting(true);
     try{await syncCart();const order=await api.checkout({cartId:cart.id,customer:form,idempotencyKey:idempotencyKey.current});setDone(order);setCart(c=>({...c,items:[]}));notify('سفارش ثبت شد؛ پرداخت آنلاین فعال نیست')}
@@ -285,8 +321,8 @@ function Finder(){
 function Quote(){
   const [sent,setSent]=useState(false),[busy,setBusy]=useState(false),[form,setForm]=useState({name:'',phone:'',organization:'',city:'',notes:''});
   const {notify,demoMode}=useStore();
-  const submit=async(e)=>{e.preventDefault();if(demoMode){setSent(true);return}setBusy(true);try{await api.quote(form);setSent(true)}catch(err){notify(err.message,'error')}finally{setBusy(false)}};
-  if(sent)return <main className="container page success-page"><div className="success-icon"><Check/></div><h1>{demoMode?'نمایش آزمایشی درخواست':'درخواست استعلام ثبت شد'}</h1><p>{demoMode?'در حالت آزمایشی هیچ اطلاعاتی برای فروشگاه ارسال نشد.':'همکاران ما در اولین فرصت برای هماهنگی با شما تماس می‌گیرند.'}</p></main>;
+  const submit=async(e)=>{e.preventDefault();if(isDemoFrontend||demoMode){setSent(true);return}setBusy(true);try{await api.quote(form);setSent(true)}catch(err){notify(err.message,'error')}finally{setBusy(false)}};
+  if(sent)return <main className="container page success-page"><div className="success-icon"><Check/></div><h1>{isDemoFrontend||demoMode?'نمایش آزمایشی درخواست':'درخواست استعلام ثبت شد'}</h1><p>{isDemoFrontend||demoMode?'در این نسخهٔ نمایشی هیچ اطلاعاتی به سرور ارسال یا ذخیره نمی‌شود.':'همکاران ما در اولین فرصت برای هماهنگی با شما تماس می‌گیرند.'}</p></main>;
   return <main className="container page simple-page"><h1>درخواست استعلام قیمت</h1><form className="checkout-form" onSubmit={submit}><div className="form-grid"><label>نام و نام خانوادگی<input required maxLength="120" value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label><label>شماره موبایل<input required inputMode="tel" pattern="09[0-9]{9}" value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})}/></label><label>نام سازمان<input maxLength="180" value={form.organization} onChange={e=>setForm({...form,organization:e.target.value})}/></label><label>شهر<input maxLength="80" value={form.city} onChange={e=>setForm({...form,city:e.target.value})}/></label><label className="full">توضیحات و فهرست موردنیاز<textarea maxLength="3000" value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})}/></label></div><button className="primary" disabled={busy}>{busy?'در حال ثبت…':'ثبت درخواست'}</button></form></main>
 }
 
@@ -550,6 +586,14 @@ function NotFound(){return <main className="container page empty-state"><h1>صف
 
 export default function App(){
   const location=useLocation();
+  const previousPath=useRef(location.pathname),[transition,setTransition]=useState(false);
+  useEffect(()=>{
+    if(previousPath.current===location.pathname)return;
+    previousPath.current=location.pathname;
+    setTransition(true);
+    const timer=setTimeout(()=>setTransition(false),780);
+    return()=>clearTimeout(timer);
+  },[location.pathname]);
   return <><Header/><div className="route-stage" key={location.pathname}><Routes>
     <Route path="/" element={<Home/>}/><Route path="/products" element={<Catalog/>}/><Route path="/category/:category" element={<Catalog/>}/><Route path="/brand/:brand" element={<Catalog/>}/><Route path="/search" element={<Catalog/>}/>
     <Route path="/product/:slug" element={<ProductDetail/>}/><Route path="/cart" element={<Cart/>}/><Route path="/checkout" element={<Checkout/>}/><Route path="/compare" element={<Comparison/>}/><Route path="/finder" element={<Finder/>}/><Route path="/quote" element={<Quote/>}/>
@@ -557,6 +601,6 @@ export default function App(){
     <Route path="/admin" element={<Admin/>}/><Route path="/admin/:section" element={<Admin/>}/>
     <Route path="/offers" element={<Catalog saleOnly/>}/><Route path="/bundles" element={<StaticPage title="پک‌ها و بسته‌های ویژه"/>}/>
     <Route path="/lists" element={<ShoppingLists/>}/><Route path="/orders" element={<Account/>}/>
-    <Route path="/shipping" element={<StaticPage title="روش‌های ارسال"/>}/><Route path="/returns" element={<StaticPage title="رویه بازگشت"/>}/><Route path="/warranty" element={<StaticPage title="گارانتی"/>}/><Route path="/faq" element={<StaticPage title="پرسش‌های متداول"/>}/><Route path="/about" element={<StaticPage title="درباره سینا تجهیز"/>}/><Route path="/contact" element={<StaticPage title="تماس با ما"/>}/><Route path="/blog" element={<StaticPage title="مجله سلامت"/>}/><Route path="/privacy" element={<StaticPage title="حریم خصوصی"/>}/><Route path="/terms" element={<StaticPage title="قوانین استفاده"/>}/><Route path="*" element={<NotFound/>}/>
-  </Routes></div><Footer/><BottomNav/><Toast/></>
+    <Route path="/shipping" element={<StaticPage title="روش‌های ارسال"/>}/><Route path="/returns" element={<StaticPage title="رویه بازگشت"/>}/><Route path="/warranty" element={<StaticPage title="گارانتی"/>}/><Route path="/faq" element={<StaticPage title="پرسش‌های متداول"/>}/><Route path="/about" element={<StaticPage title="درباره سینا مد"/>}/><Route path="/contact" element={<StaticPage title="تماس با ما"/>}/><Route path="/blog" element={<StaticPage title="مجله سلامت"/>}/><Route path="/privacy" element={<StaticPage title="حریم خصوصی"/>}/><Route path="/terms" element={<StaticPage title="قوانین استفاده"/>}/><Route path="*" element={<NotFound/>}/>
+  </Routes></div><Footer/><BottomNav/><Toast/><div className={`route-transition${transition?' is-active':''}`} aria-hidden="true"><img src={`${import.meta.env.BASE_URL}images/sina-med-logo.png`} alt=""/><span>SINA MED</span></div></>
 }

@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '../services/api';
+import { api, isDemoFrontend } from '../services/api';
 import { demoProducts } from '../data/demoData';
 
 const StoreContext = createContext(null);
@@ -67,6 +67,12 @@ export function StoreProvider({ children }) {
   }, []);
 
   useEffect(() => {
+    if (isDemoFrontend) {
+      setUser(null);
+      saveStorage('sina-auth', null);
+      setSessionReady(true);
+      return undefined;
+    }
     let active = true;
     const revision = authRevision.current;
     api.me().then(data => {
@@ -106,6 +112,10 @@ export function StoreProvider({ children }) {
   }, [user?.id, demoMode, notify]);
 
   useEffect(() => {
+    if (isDemoFrontend) {
+      setCartReady(true);
+      return undefined;
+    }
     let active = true;
     const currentCart = cartRef.current;
     const hydrate = async () => {
@@ -202,7 +212,7 @@ export function StoreProvider({ children }) {
 
   const signInDemo = async demoUser => {
     authRevision.current += 1;
-    await api.logout();
+    if (!isDemoFrontend) await api.logout();
     setDemoMode(true);
     setUser(demoUser);
     setSessionReady(true);
@@ -213,7 +223,7 @@ export function StoreProvider({ children }) {
   const signOut = async () => {
     authRevision.current += 1;
     try {
-      if (!demoMode) await api.logout();
+      if (!demoMode && !isDemoFrontend) await api.logout();
     } finally {
       setDemoMode(false);
       setUser(null);

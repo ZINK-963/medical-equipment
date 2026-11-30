@@ -1,3 +1,5 @@
+import { demoApi } from './demoApi';
+
 const API = '/api';
 
 async function request(path, options = {}) {
@@ -26,7 +28,7 @@ async function request(path, options = {}) {
 
 const json = (method, body) => ({ method, body: JSON.stringify(body) });
 
-export const api = {
+const remoteApi = {
   products: (params = {}) => request('/products?' + new URLSearchParams(params)),
   product: id => request('/products/' + encodeURIComponent(id)),
   compareProducts: ids => request('/products/compare?ids=' + encodeURIComponent(ids.join(','))),
@@ -81,3 +83,6 @@ export const api = {
   adminUsers: () => request('/admin/users'),
   updateUserActive: (id, active) => request('/admin/users/' + encodeURIComponent(id) + '/active', json('PUT', { active }))
 };
+
+export const isDemoFrontend = import.meta.env.VITE_ENABLE_BACKEND_API !== 'true';
+export const api = isDemoFrontend ? demoApi : remoteApi;
