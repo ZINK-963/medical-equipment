@@ -66,12 +66,14 @@ function Catalog({saleOnly=false}){
   const {category,brand}=useParams(),[searchParams,setSearchParams]=useSearchParams();
   const [data,setData]=useState({items:[],pagination:{pages:1,total:0}}),[categories,setCategories]=useState([]),[brands,setBrands]=useState([]),[priceBounds,setPriceBounds]=useState({min:0,max:1}),[brandSearch,setBrandSearch]=useState(''),[error,setError]=useState(''),[loading,setLoading]=useState(true),[filtersOpen,setFiltersOpen]=useState(false);
   const search=searchParams.get('q')||'',sort=searchParams.get('sort')||'popular',page=searchParams.get('page')||'1';
+  const [searchInput,setSearchInput]=useState(search),location=useLocation(),searchPage=location.pathname==='/search';
   const minPrice=searchParams.get('minPrice')||'',maxPrice=searchParams.get('maxPrice')||'',inStock=searchParams.get('inStock')==='true',onSale=searchParams.get('onSale')==='true',bestSeller=searchParams.get('bestSeller')==='true',newArrival=searchParams.get('newArrival')==='true';
   const selectedBrands=(searchParams.get('brands')||'').split(',').filter(Boolean);
   const [filterDraft,setFilterDraft]=useState({minPrice,maxPrice,inStock,onSale,bestSeller,newArrival,brands:selectedBrands});
   const minValue=filterDraft.minPrice===''?priceBounds.min:Number(filterDraft.minPrice);
   const maxValue=filterDraft.maxPrice===''?priceBounds.max:Number(filterDraft.maxPrice);
   const requestId=useRef(0);
+  useEffect(()=>setSearchInput(search),[search]);
   useEffect(()=>{setFilterDraft({minPrice,maxPrice,inStock,onSale,bestSeller,newArrival,brands:selectedBrands})},[minPrice,maxPrice,inStock,onSale,bestSeller,newArrival,searchParams]);
   useEffect(()=>{
     let active=true;
@@ -101,7 +103,7 @@ function Catalog({saleOnly=false}){
     document.addEventListener('keydown',closeOnEscape);
     return ()=>{document.body.style.overflow=previousOverflow;document.removeEventListener('keydown',closeOnEscape)};
   },[filtersOpen]);
-  const title=search?`نتایج «${search}»`:saleOnly?'پیشنهادهای ویژه':brand?'محصولات برند':'فهرست محصولات';
+  const title=search?`نتایج «${search}»`:saleOnly?'پیشنهادهای ویژه':brand?'محصولات برند':searchPage?'جست‌وجوی محصولات':'فهرست محصولات';
   const updateQuery=(key,value)=>{
     setSearchParams(params=>{const next=new URLSearchParams(params);value?next.set(key,value):next.delete(key);next.set('page','1');return next});
   };
@@ -147,6 +149,11 @@ function Catalog({saleOnly=false}){
         </select></label>
       </div>
     </div>
+    {searchPage&&<form className="catalog-search" role="search" onSubmit={event=>{event.preventDefault();updateQuery('q',searchInput.trim())}}>
+      <SearchIcon size={20} aria-hidden="true"/>
+      <input type="search" value={searchInput} onChange={event=>setSearchInput(event.target.value)} placeholder="جستجو در محصولات..." aria-label="جستجو در محصولات"/>
+      <button type="submit" aria-label="جستجو"><SearchIcon size={18}/></button>
+    </form>}
     {activeFilters.length>0&&<div className="active-filter-chips" aria-label="فیلترهای فعال">
       {activeFilters.map((filter,index)=><button key={`${filter.key}-${filter.value||index}`} onClick={()=>filter.key==='brands'?removeBrand(filter.value):updateQuery(filter.key,'')}>{filter.label}<span aria-hidden="true">×</span></button>)}
       <button className="clear-active-filters" onClick={clearFilters}>پاک‌کردن همه</button>
