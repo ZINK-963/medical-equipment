@@ -1,0 +1,35 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Sina Med: backend API",
+      "type": "shell",
+      "command": "npm",
+      "args": ["run", "dev", "--prefix", "backend"],
+      "options": {
+        "env": {
+          "DATA_DIR": "${env:TEMP}\\sina-med-local-preview",
+          "ADMIN_PHONE": "09999999999",
+          "ADMIN_PASSWORD": "Local-preview-only-not-production-6K9q",
+          "PORT": "3001",
+          "FRONTEND_URL": "http://localhost:5185"
+        }
+      },
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "Sina Med: frontend",
+      "type": "shell",
+      "command": "npm",
+      "args": ["run", "dev", "--prefix", "frontend", "--", "--port", "5185", "--strictPort"],
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "Sina Med: Run local demo",
+      "dependsOn": ["Sina Med: backend API", "Sina Med: frontend"],
+      "dependsOrder": "parallel"
+    }
+  ]
+}
