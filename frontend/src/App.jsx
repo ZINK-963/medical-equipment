@@ -62,6 +62,17 @@ function SortDropdown({value,options,onChange}){
 function Home(){
   const [featured,setFeatured]=useState([]),[bestsellers,setBestsellers]=useState([]),[onSale,setOnSale]=useState([]),[brands,setBrands]=useState([]),[error,setError]=useState('');
   const [activeSlide,setActiveSlide]=useState(0);
+  const [transitionFrom,setTransitionFrom]=useState(null);
+  const transitionTimer=useRef(null);
+  const changeSlide=next=>{
+    const nextIndex=typeof next==='function'?next(activeSlide):next;
+    if(nextIndex===activeSlide)return;
+    clearTimeout(transitionTimer.current);
+    setTransitionFrom(activeSlide);
+    setActiveSlide(nextIndex);
+    transitionTimer.current=setTimeout(()=>setTransitionFrom(null),800);
+  };
+  useEffect(()=>()=>clearTimeout(transitionTimer.current),[]);
   useEffect(()=>{let active=true;Promise.all([api.products({featured:'true',limit:'8'}),api.products({bestSeller:'true',limit:'8'}),api.products({onSale:'true',limit:'8'}),api.brands()]).then(([f,b,s,br])=>{if(active){setFeatured(f.items);setBestsellers(b.items);setOnSale(s.items);setBrands(br);setError('')}}).catch(err=>{if(active)setError(err.message)});return()=>{active=false}},[]);
   const slides=[
     {badge:'سلامت شما، اولویت ماست',title:'تجهیزات پزشکی،',highlight:'با انتخابی مطمئن‌تر',description:'تجهیزات پزشکی پیشرفته برای مراقبت بهتر از سلامت شما',image:'medical-banner-1.webp'},
@@ -79,6 +90,7 @@ function Home(){
   return <>
     <section className="hero redesign-hero">
       <img key={slide.image} className="hero-art" src={`${import.meta.env.BASE_URL}images/${slide.image}`} alt="" aria-hidden="true" loading="eager" fetchPriority="high" onError={event=>{const image=event.currentTarget;if(image.dataset.fallbackApplied){image.hidden=true;return}image.dataset.fallbackApplied='true';image.src=`${import.meta.env.BASE_URL}images/sina-med-hero.png`}}/>
+      {transitionFrom!==null&&<img key={`previous-${transitionFrom}`} className="hero-art hero-art-previous" src={`${import.meta.env.BASE_URL}images/${slides[transitionFrom].image}`} alt="" aria-hidden="true" loading="eager" onError={event=>{event.currentTarget.hidden=true}}/>}
       <div className="hero-inner container">
         <div className="hero-copy" key={activeSlide}>
           <span className="eyebrow"><i/> {slide.badge}</span>
@@ -92,9 +104,9 @@ function Home(){
         </div>
       </div>
       <div className="hero-controls" aria-label="اسلایدهای معرفی">
-        <div className="hero-dots">{slides.map((item,index)=><button key={item.badge} className={index===activeSlide?'active':''} onClick={()=>setActiveSlide(index)} aria-label={`اسلاید ${index+1}`} aria-pressed={index===activeSlide}/>)}</div>
-        <button className="hero-arrow" onClick={()=>setActiveSlide(index=>(index+slides.length-1)%slides.length)} aria-label="اسلاید قبلی"><ChevronRight/></button>
-        <button className="hero-arrow" onClick={()=>setActiveSlide(index=>(index+1)%slides.length)} aria-label="اسلاید بعدی"><ChevronLeft/></button>
+        <div className="hero-dots">{slides.map((item,index)=><button key={item.badge} className={index===activeSlide?'active':''} onClick={()=>changeSlide(index)} aria-label={`اسلاید ${index+1}`} aria-pressed={index===activeSlide}/>)}</div>
+        <button className="hero-arrow" onClick={()=>changeSlide(index=>(index+slides.length-1)%slides.length)} aria-label="اسلاید قبلی"><ChevronRight/></button>
+        <button className="hero-arrow" onClick={()=>changeSlide(index=>(index+1)%slides.length)} aria-label="اسلاید بعدی"><ChevronLeft/></button>
       </div>
     </section>
     <section className="category-showcase container" aria-label="دسته‌بندی‌های منتخب">

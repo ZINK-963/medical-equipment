@@ -18,11 +18,20 @@ export const demoCategories = categorySource.map(([id, name, shortName], index) 
   id, name, slug: id, shortName, description: `${name}؛ محتوای آزمایشی سایت`, sort: index + 1, visible: true
 }));
 
-export const demoBrands = Array.from({ length: 8 }, (_, index) => ({
-  id: `demo-brand-${index + 1}`,
-  name: `برند نمایشی ${index + 1}`,
-  slug: `demo-brand-${index + 1}`,
-  country: 'اطلاعات نمونه',
+export const demoBrands = [
+  ['omron', 'Omron', 'ژاپن'],
+  ['microlife', 'Microlife', 'سوئیس'],
+  ['beurer', 'Beurer', 'آلمان'],
+  ['yuwell', 'Yuwell', 'چین'],
+  ['rossmax', 'Rossmax', 'تایوان'],
+  ['littmann', '3M Littmann', 'ایالات متحده'],
+  ['braun', 'Braun', 'آلمان'],
+  ['philips', 'Philips', 'هلند']
+].map(([id, name, country], index) => ({
+  id,
+  name,
+  slug: id,
+  country,
   visible: true,
   sort: index + 1
 }));
