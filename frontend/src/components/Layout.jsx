@@ -67,7 +67,6 @@ export function Header(){
           <Link className={pathname==='/about'?'active':''} to="/about">درباره ما</Link>
           <Link className={pathname==='/faq'?'active':''} to="/faq">خدمات</Link>
           <button className={`nav-category${navExpanded?' active':''}`} aria-expanded={navExpanded} aria-controls="category-mega-menu" onMouseEnter={openMega} onMouseLeave={closeMega} onFocus={openMega} onClick={openMega}>تجهیزات پزشکی<ChevronDown size={15}/></button>
-          <Link className={pathname==='/contact'?'active':''} to="/contact">تماس با ما</Link>
         </nav>
         <form className="search" onSubmit={submit} ref={searchRef} role="search">
           <Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} aria-label="جست‌وجوی محصولات" aria-autocomplete="list" aria-expanded={Boolean(suggestions||searchError)} aria-controls="search-suggestions" onFocus={()=>{setSearchError('');setMega(false);setNavOpen(false);setAccount(false)}} placeholder="جستجو در سایت..."/>
