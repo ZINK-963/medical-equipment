@@ -3,27 +3,74 @@ import {Routes,Route,Link,useParams,useSearchParams,useNavigate,useLocation} fro
 import {Header,Footer,BottomNav} from './components/Layout';
 import ProductCard from './components/ProductCard';
 import ProductImage,{getProductImages} from './components/ProductImage';
+import useAnimatedPresence from './components/useAnimatedPresence';
 import Toast from './components/Toast';
 import {api,isDemoFrontend} from './services/api';
 import {useStore} from './context/StoreContext';
 import {demoAdmin,demoCustomer,demoLists,demoOrders,demoProducts,demoQuotes} from './data/demoData';
-import {ArrowLeft,ArrowUpRight,ArrowDownLeft,Activity,ShieldCheck,Headphones,Truck,RotateCcw,Grid3X3,Search as SearchIcon,GitCompareArrows,Minus,Plus,Trash2,Check,HeartPulse,Pill,Syringe,Stethoscope,Play,ChevronLeft,ChevronRight,ShoppingCart} from 'lucide-react';
+import {ArrowLeft,ArrowUpRight,ArrowDownLeft,Activity,ShieldCheck,Headphones,Truck,RotateCcw,Grid3X3,Search as SearchIcon,GitCompareArrows,Minus,Plus,Trash2,Check,HeartPulse,Pill,Syringe,Stethoscope,Play,ChevronLeft,ChevronRight,ChevronDown,SlidersHorizontal,Tag,Layers3,ShoppingCart,PhoneCall,Mail,MapPin,MessageCircle} from 'lucide-react';
 
 function SectionTitle({title,subtitle,link='/products'}){return <div className="section-title"><div><h2>{title}</h2>{subtitle&&<p>{subtitle}</p>}</div><Link to={link}>مشاهده همه <ArrowLeft size={17}/></Link></div>}
 function ProductGrid({items,empty='محصولی یافت نشد'}){return items.length?<div className="product-grid">{items.map(p=><ProductCard key={p.id} product={p}/>)}</div>:<div className="empty-state"><SearchIcon/><h3>{empty}</h3></div>}
+
+function SortDropdown({value,options,onChange}){
+  const [open,setOpen]=useState(false),[activeIndex,setActiveIndex]=useState(0);
+  const [mounted,closing]=useAnimatedPresence(open,200);
+  const rootRef=useRef(null),triggerRef=useRef(null),listRef=useRef(null);
+  const selectedIndex=Math.max(0,options.findIndex(option=>option.value===value));
+  const selected=options[selectedIndex];
+  useEffect(()=>setActiveIndex(selectedIndex),[selectedIndex]);
+  useEffect(()=>{
+    if(!open)return;
+    const focusList=window.requestAnimationFrame(()=>listRef.current?.focus());
+    const closeOutside=event=>{if(!rootRef.current?.contains(event.target))setOpen(false)};
+    document.addEventListener('pointerdown',closeOutside);
+    return()=>{window.cancelAnimationFrame(focusList);document.removeEventListener('pointerdown',closeOutside)};
+  },[open,mounted]);
+  const close=restoreFocus=>{
+    setOpen(false);
+    if(restoreFocus)triggerRef.current?.focus();
+  };
+  const choose=index=>{
+    onChange(options[index].value);
+    close(true);
+  };
+  const handleListKeyDown=event=>{
+    if(event.key==='ArrowDown'){event.preventDefault();setActiveIndex(index=>(index+1)%options.length)}
+    else if(event.key==='ArrowUp'){event.preventDefault();setActiveIndex(index=>(index+options.length-1)%options.length)}
+    else if(event.key==='Home'){event.preventDefault();setActiveIndex(0)}
+    else if(event.key==='End'){event.preventDefault();setActiveIndex(options.length-1)}
+    else if(event.key==='Enter'||event.key===' '){event.preventDefault();choose(activeIndex)}
+    else if(event.key==='Escape'){event.preventDefault();close(true)}
+    else if(event.key==='Tab')close(false);
+  };
+  return <div className={`sort-control${open?' is-open':''}`} ref={rootRef}>
+    <span className="sort-label">مرتب‌سازی</span>
+    <div className="sort-dropdown">
+      <button ref={triggerRef} type="button" className="sort-trigger" aria-haspopup="listbox" aria-expanded={open} aria-controls="catalog-sort-options" aria-label={`مرتب‌سازی: ${selected.label}`} onClick={()=>{setActiveIndex(selectedIndex);setOpen(value=>!value)}}>
+        <span>{selected.label}</span><ChevronDown aria-hidden="true" size={16}/>
+      </button>
+      {mounted&&<div ref={listRef} className={`sort-menu${closing?' is-closing':''}`} id="catalog-sort-options" role="listbox" tabIndex={0} aria-label="گزینه‌های مرتب‌سازی" aria-activedescendant={`catalog-sort-option-${options[activeIndex].value}`} onKeyDown={handleListKeyDown}>
+        {options.map((option,index)=><div id={`catalog-sort-option-${option.value}`} key={option.value} className={`sort-option${index===activeIndex?' is-active':''}${option.value===value?' is-selected':''}`} role="option" aria-selected={option.value===value} onMouseMove={()=>setActiveIndex(index)} onClick={()=>choose(index)}>
+          <span>{option.label}</span>{option.value===value&&<Check size={16} aria-hidden="true"/>}
+        </div>)}
+      </div>}
+    </div>
+  </div>;
+}
 
 function Home(){
   const [featured,setFeatured]=useState([]),[bestsellers,setBestsellers]=useState([]),[onSale,setOnSale]=useState([]),[brands,setBrands]=useState([]),[error,setError]=useState('');
   const [activeSlide,setActiveSlide]=useState(0);
   useEffect(()=>{let active=true;Promise.all([api.products({featured:'true',limit:'8'}),api.products({bestSeller:'true',limit:'8'}),api.products({onSale:'true',limit:'8'}),api.brands()]).then(([f,b,s,br])=>{if(active){setFeatured(f.items);setBestsellers(b.items);setOnSale(s.items);setBrands(br);setError('')}}).catch(err=>{if(active)setError(err.message)});return()=>{active=false}},[]);
   const slides=[
-    {badge:'سلامت شما، اولویت ماست',title:'تجهیزات پزشکی،',highlight:'با انتخابی مطمئن‌تر',description:'ارائه تجهیزات پزشکی پیشرفته و محصولات با کیفیت برای مراقبت بهتر از سلامتی شما'},
-    {badge:'انتخاب آگاهانه، مراقبت بهتر',title:'همراه سلامت،',highlight:'در تمام لحظه‌ها',description:'برای خانه و مراکز درمانی، انتخابی ساده‌تر و مطمئن‌تر را تجربه کنید.'},
-    {badge:'کیفیت در کنار آرامش',title:'مراقبت از سلامت،',highlight:'با اطمینان بیشتر',description:'تجهیزات موردنیاز خود را در فضایی روشن، ساده و دلنشین پیدا کنید.'}
+    {badge:'سلامت شما، اولویت ماست',title:'تجهیزات پزشکی،',highlight:'با انتخابی مطمئن‌تر',description:'تجهیزات پزشکی پیشرفته برای مراقبت بهتر از سلامت شما',image:'medical-banner-1.webp'},
+    {badge:'انتخاب آگاهانه، مراقبت بهتر',title:'همراه سلامت،',highlight:'در تمام لحظه‌ها',description:'انتخابی مطمئن برای خانه و مراکز درمانی',image:'medical-banner-2.webp'},
+    {badge:'کیفیت در کنار آرامش',title:'مراقبت از سلامت،',highlight:'با اطمینان بیشتر',description:'تجهیزات باکیفیت برای آرامش و اطمینان بیشتر',image:'medical-banner-3.webp'}
   ];
   const slide=slides[activeSlide];
   const categoryCards=[
-    {title:'ویدیو معرفی',subtitle:'با سینا مد بیشتر آشنا شوید',to:'/about',type:'video'},
+    {title:'ویدیو معرفی',subtitle:'با تجهیزات پزشکی سینا آشنا شوید',to:'/about',type:'video'},
     {title:'دارو و مکمل‌ها',subtitle:'سلامتی، در کنار شما',to:'/category/medicine',icon:Pill},
     {title:'لوازم پزشکی عمومی',subtitle:'کیفیت و اطمینان در خرید',to:'/category/consumable',icon:Stethoscope},
     {title:'تجهیزات درمانی',subtitle:'درمان حرفه‌ای، زندگی سالم‌تر',to:'/category/rehab',icon:Syringe},
@@ -31,14 +78,17 @@ function Home(){
   ];
   return <>
     <section className="hero redesign-hero">
-      <img className="hero-art" src={`${import.meta.env.BASE_URL}images/sina-med-hero.png`} alt="" aria-hidden="true"/>
+      <img key={slide.image} className="hero-art" src={`${import.meta.env.BASE_URL}images/${slide.image}`} alt="" aria-hidden="true" loading="eager" fetchPriority="high" onError={event=>{const image=event.currentTarget;if(image.dataset.fallbackApplied){image.hidden=true;return}image.dataset.fallbackApplied='true';image.src=`${import.meta.env.BASE_URL}images/sina-med-hero.png`}}/>
       <div className="hero-inner container">
-        <div className="hero-copy">
+        <div className="hero-copy" key={activeSlide}>
           <span className="eyebrow"><i/> {slide.badge}</span>
           <h1>{slide.title}<br/><em>{slide.highlight}</em></h1>
           <p>{slide.description}</p>
           <div className="hero-actions"><Link className="primary" to="/products">مشاهده محصولات <ShoppingCart size={18}/></Link><Link className="secondary" to="/about">بیشتر بدانید <ArrowDownLeft size={18}/></Link></div>
           <div className="hero-trust"><span><Truck/> ارسال سریع</span><span><Headphones/> پشتیبانی تخصصی</span><span><ShieldCheck/> ضمانت اصالت/ارسال</span></div>
+        </div>
+        <div className="hero-float-bubbles" aria-hidden="true">
+          <span><Headphones/></span><span><Pill/></span><span><Stethoscope/></span>
         </div>
       </div>
       <div className="hero-controls" aria-label="اسلایدهای معرفی">
@@ -50,13 +100,13 @@ function Home(){
     <section className="category-showcase container" aria-label="دسته‌بندی‌های منتخب">
       {error&&<div className="container form-error" role="alert">بارگذاری محصولات کامل نشد: {error}</div>}
       {categoryCards.map(card=><Link key={card.title} className={`showcase-card${card.type?` showcase-card-${card.type}`:''}`} to={card.to}>
-        {card.type==='video'?<div className="showcase-video" aria-hidden="true"><div className="monitor-frame"><Activity/><span>HEALTH • SINA MED</span></div><i><Play fill="currentColor"/></i></div>:<div className="showcase-icon"><card.icon/></div>}
+        {card.type==='video'?<div className="showcase-video" aria-hidden="true"><div className="monitor-frame"><Activity/><span>HEALTH • SINA</span></div><i><Play fill="currentColor"/></i></div>:<div className="showcase-icon"><card.icon/></div>}
         <span className="showcase-copy"><strong>{card.title}</strong><small>{card.subtitle}</small></span>
       </Link>)}
     </section>
     <section className="container section"><SectionTitle title="پیشنهادهای منتخب" subtitle="محصولات ویژه و منتخب برای خرید مطمئن"/><ProductGrid items={featured}/></section>
     <section className="campaign container"><div><span>مراقبت هوشمند از خانه</span><h2>تجهیزات خانگی مطمئن، برای آرامش بیشتر</h2><Link to="/category/home">مشاهده تجهیزات خانگی <ArrowLeft size={17}/></Link></div><div className="campaign-icons"><b>BP</b><b>SpO₂</b><b>☁</b></div></section>
-    <section className="container section"><SectionTitle title="پرفروش‌های سینا مد" subtitle="محصولات نمایشی برای تجربه فروشگاه"/><ProductGrid items={bestsellers}/></section>
+    <section className="container section"><SectionTitle title="برترین‌های این هفته" subtitle="محصولاتی که خریداران بیشتر انتخاب کرده‌اند"/><ProductGrid items={bestsellers}/></section>
     <section className="container section"><SectionTitle title="فرصت‌های ویژه" subtitle="خریدی هوشمندانه با تخفیف‌های محدود" link="/offers"/><ProductGrid items={onSale}/></section>
     <section className="brands container"><SectionTitle title="برندهای منتخب" subtitle="همراه با برندهای معتبر و شناخته‌شده"/><div className="brand-row">{brands.map(b=><Link key={b.id} to={`/brand/${b.slug}`}><strong>{b.name}</strong><small>{b.country}</small></Link>)}</div></section>
   </>;
@@ -65,16 +115,19 @@ function Home(){
 function Catalog({saleOnly=false}){
   const {category,brand}=useParams(),[searchParams,setSearchParams]=useSearchParams();
   const [data,setData]=useState({items:[],pagination:{pages:1,total:0}}),[categories,setCategories]=useState([]),[brands,setBrands]=useState([]),[priceBounds,setPriceBounds]=useState({min:0,max:1}),[brandSearch,setBrandSearch]=useState(''),[error,setError]=useState(''),[loading,setLoading]=useState(true),[filtersOpen,setFiltersOpen]=useState(false);
-  const search=searchParams.get('q')||'',sort=searchParams.get('sort')||'popular',page=searchParams.get('page')||'1';
+  const [filtersMounted,filtersClosing]=useAnimatedPresence(filtersOpen);
+  const search=searchParams.get('q')||'',requestedSort=searchParams.get('sort')||'popular',page=searchParams.get('page')||'1';
+  const sortOptions=[{value:'popular',label:'محبوب‌ترین'},{value:'bestSeller',label:'پرفروش‌ترین'},{value:'newest',label:'جدیدترین'},{value:'priceAsc',label:'قیمت: ارزان به گران'},{value:'priceDesc',label:'قیمت: گران به ارزان'},{value:'highestDiscount',label:'بیشترین تخفیف'}];
+  const sort=sortOptions.some(option=>option.value===requestedSort)?requestedSort:'popular';
   const [searchInput,setSearchInput]=useState(search),location=useLocation(),searchPage=location.pathname==='/search';
-  const minPrice=searchParams.get('minPrice')||'',maxPrice=searchParams.get('maxPrice')||'',inStock=searchParams.get('inStock')==='true',onSale=searchParams.get('onSale')==='true',bestSeller=searchParams.get('bestSeller')==='true',newArrival=searchParams.get('newArrival')==='true';
+  const minPrice=searchParams.get('minPrice')||'',maxPrice=searchParams.get('maxPrice')||'',inStock=searchParams.get('inStock')==='true',onSale=searchParams.get('onSale')==='true',bestSeller=searchParams.get('bestSeller')==='true',newArrival=searchParams.get('newArrival')==='true',hasWarranty=searchParams.get('hasWarranty')==='true',minRating=searchParams.get('minRating')||'';
   const selectedBrands=(searchParams.get('brands')||'').split(',').filter(Boolean);
-  const [filterDraft,setFilterDraft]=useState({minPrice,maxPrice,inStock,onSale,bestSeller,newArrival,brands:selectedBrands});
+  const [filterDraft,setFilterDraft]=useState({minPrice,maxPrice,inStock,onSale,bestSeller,newArrival,hasWarranty,minRating,brands:selectedBrands});
   const minValue=filterDraft.minPrice===''?priceBounds.min:Number(filterDraft.minPrice);
   const maxValue=filterDraft.maxPrice===''?priceBounds.max:Number(filterDraft.maxPrice);
   const requestId=useRef(0);
   useEffect(()=>setSearchInput(search),[search]);
-  useEffect(()=>{setFilterDraft({minPrice,maxPrice,inStock,onSale,bestSeller,newArrival,brands:selectedBrands})},[minPrice,maxPrice,inStock,onSale,bestSeller,newArrival,searchParams]);
+  useEffect(()=>{setFilterDraft({minPrice,maxPrice,inStock,onSale,bestSeller,newArrival,hasWarranty,minRating,brands:selectedBrands})},[minPrice,maxPrice,inStock,onSale,bestSeller,newArrival,hasWarranty,minRating,searchParams]);
   useEffect(()=>{
     let active=true;
     Promise.all([api.categories(),api.brands(),api.products({limit:'48',sort:'popular'})])
@@ -90,11 +143,11 @@ function Catalog({saleOnly=false}){
   useEffect(()=>{
     const id=++requestId.current;
     setLoading(true);
-    api.products({category:category||'',brand:brand||'',brands:selectedBrands.join(','),search,sort,page,limit:'12',minPrice,maxPrice,inStock:inStock?'true':'',onSale:saleOnly||onSale?'true':'',bestSeller:bestSeller?'true':'',newArrival:newArrival?'true':''})
+    api.products({category:category||'',brand:brand||'',brands:selectedBrands.join(','),search,sort,page,limit:'12',minPrice,maxPrice,inStock:inStock?'true':'',onSale:saleOnly||onSale?'true':'',bestSeller:bestSeller?'true':'',newArrival:newArrival?'true':'',hasWarranty:hasWarranty?'true':'',minRating})
       .then(result=>{if(id===requestId.current){setData(result);setError('')}})
       .catch(err=>{if(id===requestId.current)setError(err.message)})
       .finally(()=>{if(id===requestId.current)setLoading(false)});
-  },[category,brand,search,sort,page,minPrice,maxPrice,inStock,onSale,bestSeller,newArrival,saleOnly,searchParams]);
+  },[category,brand,search,sort,page,minPrice,maxPrice,inStock,onSale,bestSeller,newArrival,hasWarranty,minRating,saleOnly,searchParams]);
   useEffect(()=>{
     if(!filtersOpen)return;
     const previousOverflow=document.body.style.overflow;
@@ -107,24 +160,31 @@ function Catalog({saleOnly=false}){
   const updateQuery=(key,value)=>{
     setSearchParams(params=>{const next=new URLSearchParams(params);value?next.set(key,value):next.delete(key);next.set('page','1');return next});
   };
+  const updateSort=value=>{
+    if(!sortOptions.some(option=>option.value===value))return;
+    const next=new URLSearchParams(searchParams);
+    next.set('sort',value);
+    next.set('page','1');
+    setSearchParams(next);
+  };
   const applyFilters=()=>{
     const min=Number(filterDraft.minPrice),max=Number(filterDraft.maxPrice);
     if((filterDraft.minPrice&&(!Number.isFinite(min)||min<0))||(filterDraft.maxPrice&&(!Number.isFinite(max)||max<0))){setError('محدوده قیمت معتبر نیست');return}
     if(filterDraft.minPrice&&filterDraft.maxPrice&&min>max){setError('حداقل قیمت نمی‌تواند بیشتر از حداکثر قیمت باشد');return}
     setSearchParams(params=>{
       const next=new URLSearchParams(params);
-      [['minPrice',filterDraft.minPrice],['maxPrice',filterDraft.maxPrice],['inStock',filterDraft.inStock?'true':''],['onSale',filterDraft.onSale?'true':''],['bestSeller',filterDraft.bestSeller?'true':''],['newArrival',filterDraft.newArrival?'true':''],['brands',filterDraft.brands.join(',')]].forEach(([key,value])=>value?next.set(key,value):next.delete(key));
+      [['minPrice',filterDraft.minPrice],['maxPrice',filterDraft.maxPrice],['inStock',filterDraft.inStock?'true':''],['onSale',filterDraft.onSale?'true':''],['bestSeller',filterDraft.bestSeller?'true':''],['newArrival',filterDraft.newArrival?'true':''],['hasWarranty',filterDraft.hasWarranty?'true':''],['minRating',filterDraft.minRating],['brands',filterDraft.brands.join(',')]].forEach(([key,value])=>value?next.set(key,value):next.delete(key));
       next.set('page','1');
       return next;
     });
     setFiltersOpen(false);setError('');
   };
   const clearFilters=()=>{
-    setFilterDraft({minPrice:'',maxPrice:'',inStock:false,onSale:false,bestSeller:false,newArrival:false,brands:[]});
+    setFilterDraft({minPrice:'',maxPrice:'',inStock:false,onSale:false,bestSeller:false,newArrival:false,hasWarranty:false,minRating:'',brands:[]});
     setBrandSearch('');
-    setSearchParams(params=>{const next=new URLSearchParams(params);['minPrice','maxPrice','inStock','onSale','bestSeller','newArrival','brands'].forEach(key=>next.delete(key));next.set('page','1');return next});
+    setSearchParams(params=>{const next=new URLSearchParams(params);['minPrice','maxPrice','inStock','onSale','bestSeller','newArrival','hasWarranty','minRating','brands'].forEach(key=>next.delete(key));next.set('page','1');return next});
   };
-  const filtersActive=Boolean(minPrice||maxPrice||inStock||onSale||bestSeller||newArrival||selectedBrands.length);
+  const filtersActive=Boolean(minPrice||maxPrice||inStock||onSale||bestSeller||newArrival||hasWarranty||minRating||selectedBrands.length);
   const activeFilters=[
     ...(minPrice?[{key:'minPrice',label:`از ${Number(minPrice).toLocaleString('fa-IR')} تومان`}]:[]),
     ...(maxPrice?[{key:'maxPrice',label:`تا ${Number(maxPrice).toLocaleString('fa-IR')} تومان`}]:[]),
@@ -132,6 +192,8 @@ function Catalog({saleOnly=false}){
     ...(onSale?[{key:'onSale',label:'تخفیف‌دار'}]:[]),
     ...(bestSeller?[{key:'bestSeller',label:'پرفروش‌ها'}]:[]),
     ...(newArrival?[{key:'newArrival',label:'تازه‌واردها'}]:[]),
+    ...(hasWarranty?[{key:'hasWarranty',label:'دارای گارانتی'}]:[]),
+    ...(minRating?[{key:'minRating',label:`امتیاز ${Number(minRating).toLocaleString('fa-IR')} به بالا`}]:[]),
     ...selectedBrands.map(id=>({key:'brands',value:id,label:brands.find(item=>item.id===id)?.name||id}))
   ];
   const visibleBrands=brands.filter(item=>item.name.toLocaleLowerCase().includes(brandSearch.toLocaleLowerCase()));
@@ -143,10 +205,8 @@ function Catalog({saleOnly=false}){
     <div className="catalog-heading">
       <div><h1>{title}</h1><p>{data.pagination.total||0} محصول یافت شد</p></div>
       <div className="catalog-tools">
-        <button className="filter-toggle" aria-expanded={filtersOpen} aria-controls="catalog-filters" onClick={()=>setFiltersOpen(value=>!value)}>فیلترها{filtersActive&&<b>{activeFilters.length}</b>}</button>
-        <label className="sort-control">مرتب‌سازی<select value={sort} onChange={event=>updateQuery('sort',event.target.value)}>
-          <option value="popular">محبوب‌ترین</option><option value="bestSeller">پرفروش‌ترین</option><option value="newest">جدیدترین</option><option value="priceAsc">ارزان‌ترین</option><option value="priceDesc">گران‌ترین</option><option value="highestDiscount">بیشترین تخفیف</option>
-        </select></label>
+        <button className="filter-toggle" aria-expanded={filtersOpen} aria-controls="catalog-filters" onClick={()=>setFiltersOpen(value=>!value)}><SlidersHorizontal size={17}/> فیلترها{filtersActive&&<b>{activeFilters.length}</b>}</button>
+        <SortDropdown value={sort} options={sortOptions} onChange={updateSort}/>
       </div>
     </div>
     {searchPage&&<form className="catalog-search" role="search" onSubmit={event=>{event.preventDefault();updateQuery('q',searchInput.trim())}}>
@@ -159,34 +219,52 @@ function Catalog({saleOnly=false}){
       <button className="clear-active-filters" onClick={clearFilters}>پاک‌کردن همه</button>
     </div>}
     <div className="catalog-layout">
-      {filtersOpen&&<button className="filter-dimmer" aria-label="بستن فیلترها" onClick={()=>setFiltersOpen(false)}/>}
-      <aside className={`filters${filtersOpen?' is-open':''}`} id="catalog-filters" aria-label="فیلتر محصولات" role={filtersOpen?'dialog':undefined} aria-modal={filtersOpen||undefined} aria-labelledby="filter-title">
-        <div className="filter-drawer-head"><strong id="filter-title">فیلتر محصولات</strong><button onClick={()=>setFiltersOpen(false)} aria-label="بستن فیلترها">×</button></div>
-        <div className="filter-group">
-          <h3>محدوده قیمت (تومان)</h3>
+      {filtersMounted&&<button className={`filter-dimmer${filtersClosing?' is-closing':''}`} aria-label="بستن فیلترها" onClick={()=>setFiltersOpen(false)}/>}
+      <aside className={`filters${filtersOpen?' is-open':''}${filtersClosing?' is-closing':''}`} id="catalog-filters" aria-label="فیلتر محصولات" role={filtersOpen?'dialog':undefined} aria-modal={filtersOpen||undefined} aria-labelledby="filter-title">
+        <div className="filter-drawer-head"><strong id="filter-title"><SlidersHorizontal size={19}/> فیلتر محصولات</strong><button onClick={()=>setFiltersOpen(false)} aria-label="بستن فیلترها">×</button></div>
+        <details className="filter-group" open>
+          <summary><span><SlidersHorizontal aria-hidden="true"/> محدوده قیمت <small>(تومان)</small></span><ChevronDown aria-hidden="true"/></summary>
+          <div className="filter-group-content">
           <div className="price-range" style={{'--range-start':`${rangeMinPercent}%`,'--range-end':`${rangeMaxPercent}%`}}>
             <input aria-label="حداقل قیمت روی بازه" type="range" min={priceBounds.min} max={priceBounds.max} step="10000" value={Math.min(minValue,maxValue)} onChange={event=>setFilterDraft(current=>({...current,minPrice:String(Math.min(Number(event.target.value),maxValue))}))}/>
             <input aria-label="حداکثر قیمت روی بازه" type="range" min={priceBounds.min} max={priceBounds.max} step="10000" value={Math.max(maxValue,minValue)} onChange={event=>setFilterDraft(current=>({...current,maxPrice:String(Math.max(Number(event.target.value),minValue))}))}/>
           </div>
           <div className="price-inputs"><label>از<input type="number" min="0" inputMode="numeric" value={filterDraft.minPrice} onChange={event=>setFilterDraft(current=>({...current,minPrice:event.target.value}))}/></label><label>تا<input type="number" min="0" inputMode="numeric" value={filterDraft.maxPrice} onChange={event=>setFilterDraft(current=>({...current,maxPrice:event.target.value}))}/></label></div>
           <div className="range-hint"><span>{Math.round(minValue).toLocaleString('fa-IR')}</span><span>{Math.round(maxValue).toLocaleString('fa-IR')}</span></div>
-        </div>
-        <div className="filter-group">
-          <h3>برندها <small>({filterDraft.brands.length} انتخاب)</small></h3>
+          </div>
+        </details>
+        <details className="filter-group" open>
+          <summary><span><Tag aria-hidden="true"/> برندها <small>({filterDraft.brands.length} انتخاب)</small></span><ChevronDown aria-hidden="true"/></summary>
+          <div className="filter-group-content">
           <input className="brand-search" type="search" value={brandSearch} onChange={event=>setBrandSearch(event.target.value)} placeholder="جست‌وجوی برند" aria-label="جست‌وجوی برند"/>
           <div className="brand-options">{visibleBrands.map(item=><label key={item.id}><input type="checkbox" checked={filterDraft.brands.includes(item.id)} onChange={event=>setFilterDraft(current=>({...current,brands:event.target.checked?[...current.brands,item.id]:current.brands.filter(id=>id!==item.id)}))}/><span>{item.name}</span><small>{item.country}</small></label>)}</div>
-        </div>
-        <div className="filter-group">
-          <h3>ویژگی‌های خرید</h3>
+          </div>
+        </details>
+        <details className="filter-group" open>
+          <summary><span><ShieldCheck aria-hidden="true"/> ویژگی‌های خرید</span><ChevronDown aria-hidden="true"/></summary>
+          <div className="filter-group-content">
           <label className="check-filter"><input type="checkbox" checked={filterDraft.inStock} onChange={event=>setFilterDraft(current=>({...current,inStock:event.target.checked}))}/> فقط کالاهای موجود</label>
           {!saleOnly&&<label className="check-filter"><input type="checkbox" checked={filterDraft.onSale} onChange={event=>setFilterDraft(current=>({...current,onSale:event.target.checked}))}/> محصولات تخفیف‌دار</label>}
           <label className="check-filter"><input type="checkbox" checked={filterDraft.bestSeller} onChange={event=>setFilterDraft(current=>({...current,bestSeller:event.target.checked}))}/> پرفروش‌ها</label>
           <label className="check-filter"><input type="checkbox" checked={filterDraft.newArrival} onChange={event=>setFilterDraft(current=>({...current,newArrival:event.target.checked}))}/> تازه‌واردها</label>
-        </div>
-        <div className="filter-group">
-          <h3>دسته‌بندی‌ها</h3>
+          <label className="check-filter"><input type="checkbox" checked={filterDraft.hasWarranty} onChange={event=>setFilterDraft(current=>({...current,hasWarranty:event.target.checked}))}/> دارای ضمانت معتبر</label>
+          </div>
+        </details>
+        <details className="filter-group" open>
+          <summary><span><Check aria-hidden="true"/> حداقل امتیاز</span><ChevronDown aria-hidden="true"/></summary>
+          <div className="filter-group-content">
+            <label className="rating-filter-label" htmlFor="minimum-rating">امتیاز کاربران</label>
+            <select id="minimum-rating" className="rating-filter" value={filterDraft.minRating} onChange={event=>setFilterDraft(current=>({...current,minRating:event.target.value}))}>
+              <option value="">همه امتیازها</option><option value="3">۳ از ۵ و بالاتر</option><option value="4">۴ از ۵ و بالاتر</option><option value="4.5">۴٫۵ از ۵ و بالاتر</option>
+            </select>
+          </div>
+        </details>
+        <details className="filter-group" open>
+          <summary><span><Layers3 aria-hidden="true"/> دسته‌بندی‌ها</span><ChevronDown aria-hidden="true"/></summary>
+          <div className="filter-group-content">
           {categories.map(item=><Link key={item.id} to={`/category/${item.slug}`} className={category===item.slug?'active':''}>{item.name}</Link>)}
-        </div>
+          </div>
+        </details>
         <div className="filter-actions"><button type="button" className="apply-filters" onClick={applyFilters}>نمایش {data.pagination.total||0} محصول</button><button type="button" className="clear-filters" onClick={clearFilters}>پاک‌کردن همه</button></div>
       </aside>
       <div className="catalog-results">
@@ -199,7 +277,7 @@ function Catalog({saleOnly=false}){
 }
 
 function ProductDetail(){
-  const {slug}=useParams(),[product,setProduct]=useState(null),[relatedProducts,setRelatedProducts]=useState([]),[relatedError,setRelatedError]=useState(''),[qty,setQty]=useState(1),[activeImage,setActiveImage]=useState(0),[loading,setLoading]=useState(true),[error,setError]=useState('');
+  const {slug}=useParams(),[product,setProduct]=useState(null),[relatedProducts,setRelatedProducts]=useState([]),[relatedError,setRelatedError]=useState(''),[qty,setQty]=useState(1),[activeImage,setActiveImage]=useState(0),[loading,setLoading]=useState(true),[error,setError]=useState(''),[addingToCart,setAddingToCart]=useState(false);
   const {addToCart,toggleFavorite,toggleCompare,favorites,compare}=useStore();
   useEffect(()=>{let active=true;setProduct(null);setError('');setLoading(true);setActiveImage(0);setQty(1);api.product(slug).then(value=>{if(active)setProduct(value)}).catch(err=>{if(active)setError(err.message)}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[slug]);
   useEffect(()=>{
@@ -212,7 +290,13 @@ function ProductDetail(){
   },[product?.id,product?.categoryId]);
   if(loading)return <main className="container page"><p role="status">در حال بارگذاری محصول…</p></main>;
   if(!product)return <main className="container page"><div className="empty-state"><h2>{error==='محصول یافت نشد'?'محصولی یافت نشد':'بارگذاری محصول ممکن نشد'}</h2>{error&&error!=='محصول یافت نشد'&&<p role="alert">{error}</p>}<Link className="primary" to="/products">بازگشت به محصولات</Link></div></main>;
-  const images=getProductImages(product),minimum=product.minimumOrderQuantity||1,maximum=Math.min(product.maximumOrderQuantity||99,product.stockQuantity||0),hasReviews=product.reviews?.length>0,favorite=favorites.some(item=>item.id===product.id),comparing=compare.some(item=>item.id===product.id);
+  const images=getProductImages(product),minimum=product.minimumOrderQuantity||1,maximum=Math.min(product.maximumOrderQuantity||99,product.stockQuantity||0),hasReviews=product.reviews?.length>0,favorite=favorites.some(item=>item.id===product.id),comparing=compare.some(item=>item.id===product.id),specifications=Object.entries(product.specifications||{});
+  const addProductToCart=async()=>{
+    if(addingToCart)return;
+    setAddingToCart(true);
+    try{await addToCart(product,qty)}
+    finally{setAddingToCart(false)}
+  };
   return <main className="container page product-page">
     <div className="breadcrumbs">خانه / {product.category} / <b>{product.name}</b></div>
     <div className="product-detail">
@@ -228,10 +312,14 @@ function ProductDetail(){
         <div className="detail-price"><strong>{Number(product.price||0).toLocaleString('fa-IR')} <small>تومان</small></strong>{product.originalPrice>product.price&&<del>{product.originalPrice.toLocaleString('fa-IR')} تومان</del>}</div>
         <div className="warranty"><ShieldCheck/> <span>{product.warranty||'اطلاعات گارانتی ثبت نشده است'}</span></div>
         <div className="product-facts"><span><small>برند</small><b>{product.brand||'—'}</b></span><span><small>مدل</small><b>{product.model||'—'}</b></span><span><small>کشور سازنده</small><b>{product.countryOfOrigin||'—'}</b></span><span><small>موجودی</small><b>{product.stockQuantity>0?`${product.stockQuantity} عدد`:'ناموجود'}</b></span></div>
-        {product.quoteOnly?<Link className="add-cart quote" to="/quote">درخواست استعلام قیمت</Link>:<div className="purchase-box"><div className="qty" aria-label="تعداد محصول"><button aria-label="کاهش تعداد" disabled={qty<=minimum} onClick={()=>setQty(value=>Math.max(minimum,value-1))}><Minus/></button><span>{qty}</span><button aria-label="افزایش تعداد" disabled={qty>=maximum} onClick={()=>setQty(value=>Math.min(maximum,value+1))}><Plus/></button></div><button className="add-cart" disabled={!product.stockQuantity} onClick={()=>addToCart(product,qty)}>{product.stockQuantity?'افزودن به سبد خرید':'ناموجود'}</button></div>}
+        {product.quoteOnly?<Link className="add-cart quote" to="/quote">درخواست استعلام قیمت</Link>:<div className="purchase-box"><div className="qty" aria-label="تعداد محصول"><button aria-label="کاهش تعداد" disabled={qty<=minimum} onClick={()=>setQty(value=>Math.max(minimum,value-1))}><Minus/></button><span>{qty}</span><button aria-label="افزایش تعداد" disabled={qty>=maximum} onClick={()=>setQty(value=>Math.min(maximum,value+1))}><Plus/></button></div><button className="add-cart" disabled={!product.stockQuantity||addingToCart} aria-busy={addingToCart} onClick={addProductToCart}>{addingToCart?'در حال افزودن…':product.stockQuantity?'افزودن به سبد خرید':'ناموجود'}</button></div>}
         <div className="detail-actions"><button className={favorite?'is-favorite':''} aria-pressed={favorite} onClick={()=>toggleFavorite(product)}>{favorite?'♥ حذف از علاقه‌مندی':'♡ افزودن به علاقه‌مندی'}</button><button className={comparing?'is-comparing':''} aria-pressed={comparing} onClick={()=>toggleCompare(product)}>{comparing?'✓ در فهرست مقایسه':'⇄ افزودن به مقایسه'}</button><Link to="/compare">مشاهده مقایسه‌ها</Link></div>
       </div>
-      <div className="detail-sections"><section><h2>دربارهٔ محصول</h2><p>{product.description||'توضیحات این محصول هنوز ثبت نشده است.'}</p>{product.packageContents&&<p><b>محتویات بسته:</b> {product.packageContents}</p>}</section><section><h2>مشخصات فنی</h2>{Object.keys(product.specifications||{}).length?<table><tbody>{Object.entries(product.specifications||{}).map(([key,value])=><tr key={key}><th>{key.replaceAll('_',' ')}</th><td>{value}</td></tr>)}</tbody></table>:<p>مشخصات فنی برای این محصول ثبت نشده است.</p>}</section></div>
+      <aside className="product-spec-sidebar" aria-label="ویژگی‌ها و مشخصات محصول">
+        <section className="product-side-card product-key-features"><h2><Activity size={19}/> ویژگی‌های کلیدی</h2>{specifications.length?<ul>{specifications.slice(0,4).map(([name,value])=><li key={name}><span>{name.replaceAll('_',' ')}</span><strong>{String(value)}</strong></li>)}</ul>:<p>ویژگی فنی ثبت‌شده‌ای برای این محصول وجود ندارد.</p>}</section>
+        <section className="product-side-card product-technical-card"><h2><SlidersHorizontal size={19}/> مشخصات فنی</h2><dl><div><dt>برند</dt><dd>{product.brand||'—'}</dd></div><div><dt>مدل</dt><dd>{product.model||'—'}</dd></div><div><dt>کشور سازنده</dt><dd>{product.countryOfOrigin||'—'}</dd></div><div><dt>گارانتی</dt><dd>{product.warranty||'ثبت نشده'}</dd></div>{specifications.slice(0,3).map(([name,value])=><div key={name}><dt>{name.replaceAll('_',' ')}</dt><dd>{String(value)}</dd></div>)}</dl></section>
+      </aside>
+      <div className="detail-sections"><section><h2>دربارهٔ محصول</h2><p>{product.description||'توضیحات این محصول هنوز ثبت نشده است.'}</p></section><section><h2>محتویات و خدمات</h2><p><b>محتویات بسته:</b> {product.packageContents||'اطلاعاتی ثبت نشده است.'}</p><p><b>گارانتی:</b> {product.warranty||'اطلاعات گارانتی ثبت نشده است.'}</p></section></div>
     </div>
     <section className="related-products"><SectionTitle title="محصولات مرتبط" subtitle="گزینه‌های دیگر از همین دسته"/>{relatedError&&<p className="form-error" role="alert">بارگذاری محصولات مرتبط انجام نشد: {relatedError}</p>}<ProductGrid items={relatedProducts} empty="محصول مرتبط دیگری در این دسته نیست"/></section>
   </main>
@@ -335,23 +423,36 @@ function Quote(){
 
 function Auth(){
   const location=useLocation(),navigate=useNavigate(),{signIn,signInDemo}=useStore();
-  const [mode,setMode]=useState(()=>location.pathname==='/register'?'register':'login'),[form,setForm]=useState({name:'',phone:'',password:''}),[error,setError]=useState(''),[busy,setBusy]=useState(false),[demoBusy,setDemoBusy]=useState(false);
+  const [mode,setMode]=useState(()=>location.pathname==='/register'?'register':'login'),[form,setForm]=useState({name:'',phone:'',password:''}),[otp,setOtp]=useState(''),[otpSent,setOtpSent]=useState(false),[otpNotice,setOtpNotice]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[demoBusy,setDemoBusy]=useState(false);
   const enterDemo=async(demoUser,path)=>{setDemoBusy(true);setError('');try{await signInDemo(demoUser);navigate(path,{replace:true})}catch(err){setError(`ورود آزمایشی انجام نشد: ${err.message}`)}finally{setDemoBusy(false)}};
   const submit=async e=>{
     e.preventDefault();setError('');setBusy(true);
     try{
+      if(mode==='login'&&isDemoFrontend){
+        if(!otpSent){
+          if(!/^09\d{9}$/.test(form.phone))throw new Error('شماره موبایل را با قالب ۰۹۱۲۳۴۵۶۷۸۹ وارد کنید');
+          setOtpSent(true);setOtpNotice('این نسخه نمایشی پیامک ارسال نمی‌کند. برای ادامه از کد آزمایشی ۱۲۳۴۵۶ استفاده کنید.');
+          return;
+        }
+        if(otp!=='123456')throw new Error('کد یک‌بارمصرف نمایشی نادرست است');
+        await signInDemo({...demoCustomer,phone:form.phone});
+        navigate('/account',{replace:true});
+        return;
+      }
       const data=mode==='login'?await api.login(form):await api.register(form);
       signIn(data);navigate('/account',{replace:true});
     }catch(err){setError(err.message)}finally{setBusy(false)}
   };
   return <main className="container page auth-page"><form className="auth-box" onSubmit={submit}><h1>{mode==='login'?'ورود به حساب کاربری':'ثبت‌نام'}</h1>
     {mode==='register'&&<label>نام و نام خانوادگی<input required maxLength="120" autoComplete="name" value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label>}
-    <label>شماره موبایل<input required inputMode="tel" autoComplete="tel" pattern="09[0-9]{9}" value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})}/></label>
-    <label>رمز عبور<input required type="password" minLength={mode==='register'?10:1} autoComplete={mode==='login'?'current-password':'new-password'} value={form.password} onChange={e=>setForm({...form,password:e.target.value})}/></label>
+    {(!otpSent||mode==='register'||!isDemoFrontend)&&<label>شماره موبایل<input required inputMode="tel" autoComplete="tel" pattern="09[0-9]{9}" value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})}/></label>}
+    {mode==='login'&&isDemoFrontend&&otpSent&&<label>کد یک‌بارمصرف<input required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength="6" value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="کد ۶ رقمی"/></label>}
+    {(mode==='register'||(mode==='login'&&!isDemoFrontend))&&<label>رمز عبور<input required type="password" minLength={mode==='register'?10:1} autoComplete={mode==='login'?'current-password':'new-password'} value={form.password} onChange={e=>setForm({...form,password:e.target.value})}/></label>}
     {mode==='register'&&<small>برای امنیت حساب، رمز عبور حداقل ۱۰ نویسه باشد.</small>}
+    {otpNotice&&mode==='login'&&isDemoFrontend&&<div className="demo-notice" role="status">{otpNotice}</div>}
     {error&&<div className="form-error" role="alert">{error}</div>}<button className="primary full" disabled={busy||demoBusy}>{busy?'در حال بررسی…':mode==='login'?'ورود':'ثبت‌نام'}</button>
     {mode==='login'&&<div className="demo-login-actions"><span>برای آشنایی با سایت</span><button type="button" className="demo-user-login" disabled={demoBusy||busy} onClick={()=>enterDemo(demoCustomer,'/account')}>{demoBusy?'در حال ورود…':'ورود آزمایشی کاربر'}</button><button type="button" className="demo-admin-login" disabled={demoBusy||busy} onClick={()=>enterDemo(demoAdmin,'/admin')}>{demoBusy?'در حال ورود…':'ورود آزمایشی مدیر سایت'}</button><small>حساب‌های نمایشی‌اند؛ اطلاعات واقعی نمایش داده یا تغییر نمی‌کنند.</small></div>}
-    <button type="button" className="text-button" onClick={()=>{setMode(mode==='login'?'register':'login');setError('')}}>{mode==='login'?'حساب ندارید؟ ثبت‌نام کنید':'قبلاً ثبت‌نام کرده‌اید؟ ورود'}</button></form></main>
+    <button type="button" className="text-button" onClick={()=>{setMode(mode==='login'?'register':'login');setError('');setOtp('');setOtpSent(false);setOtpNotice('')}}>{mode==='login'?'حساب ندارید؟ ثبت‌نام کنید':'قبلاً ثبت‌نام کرده‌اید؟ ورود'}</button></form></main>
 }
 
 function Account(){
@@ -471,13 +572,13 @@ function DemoAdminPanel({onExit}){
     return()=>{active=false};
   },[]);
   return <main className="admin-page demo-admin-page">
-    <aside><div className="admin-brand">سینا تجهیز · دمو</div>{nav.map(([key,label])=><button key={key} className={section===key?'active':''} onClick={()=>setSection(key)}>{label}</button>)}<button onClick={onExit}>خروج از دمو</button></aside>
+    <aside><div className="admin-brand">تجهیزات پزشکی سینا · دمو</div>{nav.map(([key,label])=><button key={key} className={section===key?'active':''} onClick={()=>setSection(key)}>{label}</button>)}<button onClick={onExit}>خروج از دمو</button></aside>
     <section>
-      <div className="demo-notice" role="note"><strong>حالت نمایشی و فقط‌خواندنی</strong><span>این پنل فقط داده‌های ساختگی را نشان می‌دهد و به سفارش‌ها، کاربران یا تنظیمات واقعی دسترسی ندارد.</span></div>
+      <div className="demo-notice" role="note"><strong>پنل نمایشی</strong><span>جایگاه منتخب و فرصت ویژه فقط در همین مرورگر ذخیره می‌شود؛ سفارش‌ها و کاربران واقعی در دسترس نیستند.</span></div>
       <h1>{nav.find(item=>item[0]===section)?.[1]}</h1>
       {catalogError&&<div className="demo-notice" role="status">{catalogError}</div>}
       {section==='dashboard'&&<><div className="admin-stats">{[[products.length,'محصول نمایشی'],[paidOrders,'سفارش نمایشی'],[demoQuotes.length,'استعلام نمایشی'],[0,'کاربر واقعی قابل مشاهده']].map(([value,label])=><div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div><h2>سفارش‌های نمونه</h2><DemoOrderTable/></>}
-      {section==='products'&&<div className="admin-table"><table><thead><tr><th>تصویر</th><th>محصول</th><th>کد نمایشی</th><th>قیمت نمایشی</th><th>موجودی</th></tr></thead><tbody>{products.map(product=><tr key={product.id}><td><ProductImage product={product}/></td><td>{product.name}</td><td>{product.sku}</td><td>{Number(product.price||0).toLocaleString('fa-IR')} تومان</td><td>{product.stockQuantity}</td></tr>)}</tbody></table></div>}
+      {section==='products'&&<div className="admin-table"><table><thead><tr><th>تصویر</th><th>محصول</th><th>کد نمایشی</th><th>قیمت نمایشی</th><th>موجودی</th><th>جایگاه نمایشی</th></tr></thead><tbody>{products.map(product=><tr key={product.id}><td><ProductImage product={product}/></td><td>{product.name}</td><td>{product.sku}</td><td>{Number(product.price||0).toLocaleString('fa-IR')} تومان</td><td>{product.stockQuantity}</td><td><button type="button" aria-pressed={Boolean(product.featured)} onClick={async()=>{try{const updated=await api.updateProduct(product.id,{featured:!product.featured});setProducts(items=>items.map(item=>item.id===updated.id?updated:item))}catch(err){setCatalogError(err.message)}}}>{product.featured?'حذف از منتخب‌ها':'پیشنهاد منتخب'}</button><button type="button" aria-pressed={Boolean(product.onSale)} onClick={async()=>{try{const updated=await api.updateProduct(product.id,{onSale:!product.onSale});setProducts(items=>items.map(item=>item.id===updated.id?updated:item))}catch(err){setCatalogError(err.message)}}}>{product.onSale?'حذف از فرصت‌ها':'فرصت ویژه'}</button></td></tr>)}</tbody></table></div>}
       {section==='orders'&&<DemoOrderTable/>}
       {section==='quotes'&&<div className="account-cards">{demoQuotes.map(quote=><article key={quote.id}><b>درخواست نمایشی</b><span>{quote.status}</span><small>{quote.notes}</small></article>)}</div>}
     </section>
@@ -492,7 +593,7 @@ function Admin(){
   const {section:routeSection='dashboard'}=useParams(),navigate=useNavigate(),{user,demoMode,sessionReady,signIn,signOut,notify}=useStore();
   const [phone,setPhone]=useState(''),[password,setPassword]=useState(''),[loginError,setLoginError]=useState(''),[busy,setBusy]=useState(false);
   const [stats,setStats]=useState(null),[orders,setOrders]=useState([]),[products,setProducts]=useState([]),[categories,setCategories]=useState([]),[brands,setBrands]=useState([]),[quotes,setQuotes]=useState([]),[users,setUsers]=useState([]),[settings,setSettings]=useState(null);
-  const [loading,setLoading]=useState(false),[error,setError]=useState(''),[productForm,setProductForm]=useState({name:'',sku:'',slug:'',categoryId:'',brandId:'',brand:'',price:'',originalPrice:'',stockQuantity:'',shortDescription:'',description:'',imagesText:'',warranty:'',published:true}),[editingProduct,setEditingProduct]=useState(null),[categoryForm,setCategoryForm]=useState({name:'',slug:'',description:''}),[brandForm,setBrandForm]=useState({name:'',slug:'',country:''});
+  const [loading,setLoading]=useState(false),[error,setError]=useState(''),[productForm,setProductForm]=useState({name:'',sku:'',slug:'',categoryId:'',brandId:'',brand:'',price:'',originalPrice:'',stockQuantity:'',shortDescription:'',description:'',imagesText:'',warranty:'',published:true,featured:false,onSale:false}),[editingProduct,setEditingProduct]=useState(null),[categoryForm,setCategoryForm]=useState({name:'',slug:'',description:''}),[brandForm,setBrandForm]=useState({name:'',slug:'',country:''});
   const section=routeSection||'dashboard';
   const load=useCallback(async()=>{
     if(!user||!['admin','super_admin'].includes(user.role))return;
@@ -522,7 +623,7 @@ function Admin(){
     try{
       const body={...productForm,price:Number(productForm.price),originalPrice:Number(productForm.originalPrice||productForm.price),stockQuantity:Number(productForm.stockQuantity),images:productForm.imagesText.split(/\r?\n/).map(value=>value.trim()).filter(Boolean)};
       if(editingProduct)await api.updateProduct(editingProduct.id,body);else await api.createProduct(body);
-      setEditingProduct(null);setProductForm({name:'',sku:'',slug:'',categoryId:'',brandId:'',brand:'',price:'',originalPrice:'',stockQuantity:'',shortDescription:'',description:'',imagesText:'',warranty:'',published:true});await load();notify('محصول ذخیره شد');
+      setEditingProduct(null);setProductForm({name:'',sku:'',slug:'',categoryId:'',brandId:'',brand:'',price:'',originalPrice:'',stockQuantity:'',shortDescription:'',description:'',imagesText:'',warranty:'',published:true,featured:false,onSale:false});await load();notify('محصول ذخیره شد');
     }catch(err){setError(err.message)}
   };
   const startEditing=product=>{
@@ -558,7 +659,7 @@ function Admin(){
   if(!['admin','super_admin'].includes(user.role))return <main className="container page"><div className="empty-state"><h1>این حساب دسترسی مدیریت ندارد</h1><button className="primary" onClick={()=>signOut().then(()=>navigate('/admin')).catch(err=>setError(err.message))}>خروج از حساب مشتری</button></div></main>;
   const nav=[['dashboard','نمای کلی'],['products','محصولات'],['orders','سفارش‌ها'],['quotes','استعلام‌ها'],['categories','دسته‌بندی‌ها'],['brands','برندها'],['users','کاربران'],['settings','تنظیمات']];
   const field=(label,key,type='text')=><label key={key}>{label}<input required={['name','sku','slug','price','stockQuantity'].includes(key)} min={type==='number'?'0':undefined} step={type==='number'?'1':undefined} type={type} value={productForm?.[key]??''} onChange={e=>setProductForm({...productForm,[key]:e.target.value})}/></label>;
-  return <main className="admin-page"><aside><div className="admin-brand">سینا تجهیز</div>{nav.map(([key,label])=><Link key={key} className={section===key?'active':''} to={key==='dashboard'?'/admin':`/admin/${key}`}>{label}</Link>)}<button onClick={()=>signOut().then(()=>navigate('/admin')).catch(err=>setError(err.message))}>خروج مدیر</button></aside>
+  return <main className="admin-page"><aside><div className="admin-brand">تجهیزات پزشکی سینا</div>{nav.map(([key,label])=><Link key={key} className={section===key?'active':''} to={key==='dashboard'?'/admin':`/admin/${key}`}>{label}</Link>)}<button onClick={()=>signOut().then(()=>navigate('/admin')).catch(err=>setError(err.message))}>خروج مدیر</button></aside>
     <section><h1>{nav.find(item=>item[0]===section)?.[1]||'داشبورد مدیریت'}</h1>{error&&<div className="form-error" role="alert">{error}</div>}{loading&&<p>در حال بارگذاری…</p>}
       {section==='dashboard'&&stats&&<><div className="admin-stats">{[[stats.todayOrders,'سفارش امروز'],[stats.todaySales.toLocaleString('fa-IR'),'فروش پرداخت‌شده امروز'],[stats.monthlySales.toLocaleString('fa-IR'),'فروش پرداخت‌شده ماه'],[stats.totalProducts,'کل محصولات'],[stats.lowStock,'کمبود موجودی'],[stats.pendingOrders,'سفارش در جریان'],[stats.pendingQuotes,'استعلام جدید'],[stats.totalCustomers,'کل مشتریان']].map(([value,label])=><div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div><h2>آخرین سفارش‌ها</h2><div className="admin-table"><table><thead><tr><th>شماره</th><th>مشتری</th><th>مبلغ</th><th>وضعیت</th></tr></thead><tbody>{orders.slice(0,8).map(order=><tr key={order.id}><td>{order.number}</td><td>{order.customer.fullName}</td><td>{order.total.toLocaleString('fa-IR')} تومان</td><td>{order.status}</td></tr>)}</tbody></table></div></>}
       {section==='products'&&<><form className="checkout-form" onSubmit={saveProduct}><h2>{editingProduct?'ویرایش محصول':'افزودن محصول'}</h2><div className="form-grid">
@@ -571,7 +672,9 @@ function Admin(){
         <label className="full">نشانی تصویرها (هر نشانی در یک خط)<textarea value={productForm?.imagesText||''} onChange={e=>setProductForm({...productForm,imagesText:e.target.value})}/></label>
         <label className="full">گارانتی<textarea maxLength="1000" value={productForm?.warranty||''} onChange={e=>setProductForm({...productForm,warranty:e.target.value})}/></label>
         <label><input type="checkbox" checked={productForm?.published!==false} onChange={e=>setProductForm({...productForm,published:e.target.checked})}/> انتشار محصول</label>
-      </div><button className="primary">{editingProduct?'ذخیره تغییرات':'ایجاد محصول'}</button>{editingProduct&&<button type="button" className="text-button" onClick={()=>{setProductForm({name:'',sku:'',slug:'',categoryId:'',brandId:'',brand:'',price:'',originalPrice:'',stockQuantity:'',shortDescription:'',description:'',imagesText:'',warranty:'',published:true});setEditingProduct(null)}}>انصراف</button>}</form>
+        <label><input type="checkbox" checked={Boolean(productForm?.featured)} onChange={e=>setProductForm({...productForm,featured:e.target.checked})}/> نمایش در پیشنهادهای منتخب</label>
+        <label><input type="checkbox" checked={Boolean(productForm?.onSale)} onChange={e=>setProductForm({...productForm,onSale:e.target.checked})}/> نمایش در فرصت‌های ویژه</label>
+      </div><button className="primary">{editingProduct?'ذخیره تغییرات':'ایجاد محصول'}</button>{editingProduct&&<button type="button" className="text-button" onClick={()=>{setProductForm({name:'',sku:'',slug:'',categoryId:'',brandId:'',brand:'',price:'',originalPrice:'',stockQuantity:'',shortDescription:'',description:'',imagesText:'',warranty:'',published:true,featured:false,onSale:false});setEditingProduct(null)}}>انصراف</button>}</form>
         <div className="admin-table"><table><thead><tr><th>محصول</th><th>موجودی</th><th>قیمت</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>{products.map(product=><tr key={product.id}><td>{product.name}</td><td>{product.stockQuantity}</td><td>{product.price.toLocaleString('fa-IR')}</td><td>{product.published?'منتشرشده':'پیش‌نویس'}</td><td><button onClick={()=>startEditing(product)}>ویرایش</button>{product.published&&<button onClick={async()=>{if(window.confirm('محصول از فروش خارج شود؟')){try{await api.deleteProduct(product.id);await load()}catch(err){setError(err.message)}}}}>غیرفعال‌کردن</button>}</td></tr>)}</tbody></table></div></>}
       {section==='orders'&&<div className="admin-table"><table><thead><tr><th>شماره / مشتری</th><th>مبلغ</th><th>وضعیت</th><th>به‌روزرسانی</th></tr></thead><tbody>{orders.map(order=><tr key={order.id}><td>{order.number}<br/>{order.customer.fullName} · {order.customer.mobile}</td><td>{order.total.toLocaleString('fa-IR')} تومان</td><td>{order.status}<br/><small>{order.payment.status==='not_configured'?'پرداخت آنلاین پیکربندی نشده':'پرداخت‌شده'}</small></td><td><select value={order.status} onChange={e=>saveOrderStatus(order,e.target.value)}>{['در انتظار پرداخت','در حال پردازش','ارسال شده','تحویل شده','لغو شده'].map(status=><option key={status}>{status}</option>)}</select></td></tr>)}</tbody></table></div>}
       {section==='quotes'&&<div className="admin-table"><table><thead><tr><th>نام و سازمان</th><th>تماس</th><th>شرح درخواست</th><th>وضعیت</th></tr></thead><tbody>{quotes.map(quote=><tr key={quote.id}><td>{quote.name}<br/>{quote.organization}</td><td>{quote.phone}</td><td>{quote.notes||'—'}</td><td><select value={quote.status} onChange={async e=>{try{await api.updateQuoteStatus(quote.id,e.target.value);await load()}catch(err){setError(err.message)}}}>{['جدید','در حال پیگیری','پاسخ داده شد','بسته شد'].map(status=><option key={status}>{status}</option>)}</select></td></tr>)}</tbody></table></div>}
@@ -589,6 +692,50 @@ function Admin(){
 }
 
 function StaticPage({title,children}){return <main className="container page static-page"><h1>{title}</h1><div>{children||<p className="owner-input-note">محتوای این صفحه برای انتشار به اطلاعات تأییدشده از مدیریت فروشگاه نیاز دارد. تا زمان دریافت آن، شرایط یا تعهدی در این بخش اعلام نمی‌شود.</p>}</div></main>}
+function AboutPage(){
+  const features=[
+    {Icon:SearchIcon,title:'پیدا کردن ساده‌تر',text:'جست‌وجو و دسته‌بندی محصولات کمک می‌کند گزینه‌های مرتبط را راحت‌تر پیدا کنید.'},
+    {Icon:GitCompareArrows,title:'مقایسه پیش از انتخاب',text:'امکان بررسی و مقایسه اطلاعات ثبت‌شدهٔ محصولات برای تصمیم‌گیری آگاهانه‌تر فراهم شده است.'},
+    {Icon:Headphones,title:'راه ارتباطی روشن',text:'برای پرسش دربارهٔ مدل، مشخصات یا موجودی می‌توانید از راه‌های تماس درج‌شده استفاده کنید.'},
+    {Icon:ShieldCheck,title:'اطلاعات با احتیاط',text:'مشخصات محصول جایگزین نظر پزشک یا متخصص تجهیزات پزشکی نیست؛ اطلاعات نهایی را با برچسب و دفترچهٔ سازنده تطبیق دهید.'}
+  ];
+  return <main className="container page content-page about-page" dir="rtl">
+    <header className="content-page-hero">
+      <span className="content-eyebrow">آشنایی با فروشگاه</span>
+      <h1>دربارهٔ تجهیزات پزشکی سینا</h1>
+      <p>تجهیزات پزشکی سینا بستری برای آشنایی و جست‌وجوی گروهی از محصولات مراقبت خانگی، سنجش سلامت، معاینه و تجهیزات پزشکی است. هدف این صفحه کمک به دسترسی روشن‌تر به اطلاعات محصولات و راه‌های ارتباط با فروشگاه است.</p>
+    </header>
+    <section className="content-panel">
+      <h2>چه امکاناتی در سایت در دسترس است؟</h2>
+      <div className="content-feature-grid">{features.map(({Icon,title,text})=><article className="content-feature-card" key={title}><span className="content-icon"><Icon size={21}/></span><h3>{title}</h3><p>{text}</p></article>)}</div>
+    </section>
+    <section className="content-panel content-purpose">
+      <h2>انتخاب آگاهانه، با اطلاعات کافی</h2>
+      <p>در صفحهٔ هر کالا می‌توانید مشخصات ثبت‌شده را ببینید و از ابزارهایی مانند علاقه‌مندی‌ها، سبد خرید و مقایسه استفاده کنید. برای کاربردهای درمانی، انتخاب وسیله را با پزشک یا کارشناس مربوطه هماهنگ کنید؛ توضیحات وب‌سایت به‌تنهایی توصیهٔ پزشکی محسوب نمی‌شود.</p>
+      <p className="content-notice">توجه: نسخهٔ فعلی فرانت‌اند در حالت نمایشی اجرا می‌شود؛ پیش از ثبت سفارش، پرداخت یا اتکا به موجودی و شرایط ارسال، فعال‌بودن این خدمات را از فروشگاه استعلام کنید.</p>
+    </section>
+    <div className="content-page-cta"><div><strong>پرسشی دربارهٔ یک محصول دارید؟</strong><span>برای راهنمایی دربارهٔ مشخصات یا استعلام، با ما در ارتباط باشید.</span></div><Link className="primary" to="/contact">راه‌های تماس <ArrowLeft size={17}/></Link></div>
+  </main>
+}
+function ContactPage(){
+  const phones=[{number:'09911749536',display:'۰۹۹۱۱۷۴۹۵۳۶'},{number:'09916407642',display:'۰۹۹۱۶۴۰۷۶۴۲'}];
+  return <main className="container page content-page contact-page" dir="rtl">
+    <header className="content-page-hero">
+      <span className="content-eyebrow">پشتیبانی و پاسخ‌گویی</span>
+      <h1>ارتباط با تجهیزات پزشکی سینا</h1>
+      <p>برای پرسش دربارهٔ محصولات، بررسی مشخصات یا استعلام قیمت، از تلفن یا ایمیل استفاده کنید. اگر مدل یا کد محصول را می‌دانید، هنگام تماس آن را اعلام کنید تا پیگیری دقیق‌تر باشد.</p>
+    </header>
+    <section className="contact-methods" aria-label="راه‌های ارتباطی">
+      <article className="contact-method"><span className="content-icon"><PhoneCall size={21}/></span><div><h2>تماس تلفنی</h2><p>برای گفت‌وگوی مستقیم با فروشگاه با یکی از شماره‌های زیر تماس بگیرید.</p><div className="contact-links">{phones.map(phone=><a href={`tel:${phone.number}`} key={phone.number} dir="ltr">{phone.display}</a>)}</div></div></article>
+      <article className="contact-method"><span className="content-icon"><Mail size={21}/></span><div><h2>ایمیل</h2><p>برای ارسال پرسش یا جزئیات محصول، ایمیل بزنید.</p><a className="contact-email" href="mailto:mohammad.tahadabiri9536@gmail.com" dir="ltr">mohammad.tahadabiri9536@gmail.com</a></div></article>
+      <article className="contact-method contact-address"><span className="content-icon"><MapPin size={21}/></span><div><h2>نشانی خرید حضوری</h2><p>شهرستان ایوان، خیابان امام، جنب خیابان امیرکبیر</p><p className="content-notice">این نشانی طبق نمونهٔ پیشنهادی ثبت شده و پیش از مراجعهٔ حضوری باید با فروشگاه تأیید شود.</p></div></article>
+    </section>
+    <section className="content-panel contact-guidance">
+      <h2><MessageCircle size={20}/> برای پاسخ‌گویی سریع‌تر</h2>
+      <ul><li>نام محصول و در صورت امکان مدل یا کد آن را بنویسید.</li><li>پرسش خود را مشخص کنید؛ برای نمونه موجودی، مشخصات، گارانتی یا قیمت.</li><li>اگر درخواست مربوط به کاربرد درمانی است، راهنمایی تخصصی را از پزشک یا کارشناس سلامت دریافت کنید.</li></ul>
+    </section>
+  </main>
+}
 function NotFound(){return <main className="container page empty-state"><h1>صفحه پیدا نشد</h1><Link className="primary" to="/">بازگشت به خانه</Link></main>}
 
 export default function App(){
@@ -597,17 +744,18 @@ export default function App(){
   useEffect(()=>{
     if(previousPath.current===location.pathname)return;
     previousPath.current=location.pathname;
+    if(location.state?.showRouteTransition!==true){setTransition(false);return}
     setTransition(true);
     const timer=setTimeout(()=>setTransition(false),780);
     return()=>clearTimeout(timer);
-  },[location.pathname]);
-  return <><Header/><div className="route-stage" key={location.pathname}><Routes>
+  },[location.pathname,location.state]);
+  return <><Header/><div className={`route-stage${location.pathname==='/'?' home-route':''}`} key={location.pathname}><Routes>
     <Route path="/" element={<Home/>}/><Route path="/products" element={<Catalog/>}/><Route path="/category/:category" element={<Catalog/>}/><Route path="/brand/:brand" element={<Catalog/>}/><Route path="/search" element={<Catalog/>}/>
     <Route path="/product/:slug" element={<ProductDetail/>}/><Route path="/cart" element={<Cart/>}/><Route path="/checkout" element={<Checkout/>}/><Route path="/compare" element={<Comparison/>}/><Route path="/finder" element={<Finder/>}/><Route path="/quote" element={<Quote/>}/>
     <Route path="/login" element={<Auth/>}/><Route path="/register" element={<Auth/>}/><Route path="/account" element={<Account/>}/><Route path="/account/quotes" element={<Account/>}/><Route path="/favorites" element={<Favorites/>}/><Route path="/track/:id?" element={<Track/>}/>
     <Route path="/admin" element={<Admin/>}/><Route path="/admin/:section" element={<Admin/>}/>
     <Route path="/offers" element={<Catalog saleOnly/>}/><Route path="/bundles" element={<StaticPage title="پک‌ها و بسته‌های ویژه"/>}/>
     <Route path="/lists" element={<ShoppingLists/>}/><Route path="/orders" element={<Account/>}/>
-    <Route path="/shipping" element={<StaticPage title="روش‌های ارسال"/>}/><Route path="/returns" element={<StaticPage title="رویه بازگشت"/>}/><Route path="/warranty" element={<StaticPage title="گارانتی"/>}/><Route path="/faq" element={<StaticPage title="پرسش‌های متداول"/>}/><Route path="/about" element={<StaticPage title="درباره سینا مد"/>}/><Route path="/contact" element={<StaticPage title="تماس با ما"/>}/><Route path="/blog" element={<StaticPage title="مجله سلامت"/>}/><Route path="/privacy" element={<StaticPage title="حریم خصوصی"/>}/><Route path="/terms" element={<StaticPage title="قوانین استفاده"/>}/><Route path="*" element={<NotFound/>}/>
-  </Routes></div><Footer/><BottomNav/><Toast/><div className={`route-transition${transition?' is-active':''}`} aria-hidden="true"><img src={`${import.meta.env.BASE_URL}images/sina-med-logo.png`} alt=""/><span>SINA MED</span></div></>
+    <Route path="/shipping" element={<StaticPage title="روش‌های ارسال"/>}/><Route path="/returns" element={<StaticPage title="رویه بازگشت"/>}/><Route path="/warranty" element={<StaticPage title="گارانتی"/>}/><Route path="/faq" element={<StaticPage title="پرسش‌های متداول"/>}/><Route path="/about" element={<AboutPage/>}/><Route path="/contact" element={<ContactPage/>}/><Route path="/blog" element={<StaticPage title="مجله سلامت"/>}/><Route path="/privacy" element={<StaticPage title="حریم خصوصی"/>}/><Route path="/terms" element={<StaticPage title="قوانین استفاده"/>}/><Route path="*" element={<NotFound/>}/>
+  </Routes></div><Footer/><BottomNav/><Toast/><div className={`route-transition${transition?' is-active':''}`} aria-hidden="true"><img src={`${import.meta.env.BASE_URL}images/sina-med-logo.png`} alt=""/><span>تجهیزات پزشکی سینا</span></div></>
 }

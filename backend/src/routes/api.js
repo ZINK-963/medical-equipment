@@ -583,6 +583,13 @@ register('put', '/admin/orders/:id/status', authenticate, requireAdmin, async (r
       }
       current.stockReserved = false;
     }
+    if (status === 'تحویل شده' && current.status !== 'تحویل شده' && !current.salesCounted) {
+      for (const line of current.items) {
+        const product = documents[productName].find(item => item.id === line.productId);
+        if (product) product.purchaseCount = (Number(product.purchaseCount) || 0) + line.quantity;
+      }
+      current.salesCounted = true;
+    }
     current.status = status;
     current.timeline.push({
       status,

@@ -1,3 +1,5 @@
+import productImagePaths from './productImagePaths.json';
+
 const categorySource = [
   ['home', 'تجهیزات پزشکی خانگی', 'خانه و مراقبت'],
   ['diagnostic', 'تجهیزات تشخیصی', 'تشخیص و معاینه'],
@@ -95,13 +97,15 @@ export const catalogProducts = productNames.flatMap(([name, categoryName], index
       stockStatus: (index + variant) % 9 === 0 ? 'unavailable' : 'available',
       minimumOrderQuantity: 1,
       maximumOrderQuantity: 20,
-      images: [],
-      imageAlt: `${name}، تصویرسازی نمایشی`,
+      images: productImagePaths[index] ? [`${import.meta.env.BASE_URL}${productImagePaths[index]}`] : [],
+      imageAlt: `${name}، تصویر محصول پزشکی`,
       shortDescription: 'اطلاعات ساختگی برای نمایش رابط کاربری؛ مشخصات واقعی محصول نیست.',
       description: 'این محصول و تمام جزئیات آن صرفاً برای نمایش آزمایشی رابط ساخته شده‌اند و اطلاعات واقعی یا تأییدشده نیستند.',
       specifications: { وضعیت: 'نمونه نمایشی', اطلاعات: 'ساختگی و تأییدنشده' },
       warranty: 'اطلاعات نمایشی',
       countryOfOrigin: 'اطلاعات نمایشی',
+      rating: Number((3.8+((index+variant)%13)/10).toFixed(1)),
+      purchaseCount: Math.max(0,86-index*2-variant),
       demoData: true,
       featured: index < 8,
       bestSeller: index < 10,

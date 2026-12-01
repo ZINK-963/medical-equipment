@@ -65,10 +65,10 @@ button:focus-visible,a:focus-visible,input:focus-visible {
   padding:0 18px;
 }
 .site-header.header .header-main {
-  border:1px solid var(--glass-border);
-  border-radius:28px;
-  background:var(--glass);
-  box-shadow:0 12px 40px rgba(50,53,127,.1),inset 0 1px 0 rgba(255,255,255,.9);
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
 }
 .site-brand.brand {
   min-width:172px;
@@ -223,7 +223,7 @@ button:focus-visible,a:focus-visible,input:focus-visible {
 .site-header .no-suggestion { color:var(--ink-muted); }
 .site-header .nav-shell {
   position:absolute;
-  top:calc(100% + 10px);
+  top:100%;
   right:0;
   left:0;
   height:auto;
@@ -237,9 +237,10 @@ button:focus-visible,a:focus-visible,input:focus-visible {
   width:min(760px,calc(100vw - 32px));
   border:1px solid var(--glass-border);
   border-radius:24px;
-  background:var(--glass-strong);
+  background:#fff;
   box-shadow:var(--lilac-shadow);
-  backdrop-filter:blur(24px);
+  -webkit-backdrop-filter:blur(10px);
+  backdrop-filter:blur(10px);
 }
 :root[data-theme] .site-header .nav-shell {
   height:auto;
@@ -384,14 +385,14 @@ button:focus-visible,a:focus-visible,input:focus-visible {
 }
 .redesign-hero .hero-actions .primary {
   border:0;
-  background:linear-gradient(110deg,#704ef6,#3787f8)!important;
-  box-shadow:0 12px 27px rgba(89,86,232,.28);
+  background:linear-gradient(110deg,#704ef6,#a34ddd)!important;
+  box-shadow:0 12px 27px rgba(111,72,215,.3);
 }
-.redesign-hero .hero-actions .primary:hover { transform:translateY(-3px);box-shadow:0 17px 32px rgba(89,86,232,.36); }
+.redesign-hero .hero-actions .primary:hover { background:linear-gradient(110deg,#5d3ee7,#8f3dce)!important;transform:translateY(-3px);box-shadow:0 17px 32px rgba(111,72,215,.38); }
 .redesign-hero .hero-actions .secondary {
   border:1px solid rgba(104,72,245,.65);
   background:rgba(255,255,255,.38);
-  color:#292b5e;
+  color:#5035c6;
   backdrop-filter:blur(12px);
 }
 .redesign-hero .hero-actions .secondary:hover { transform:translateY(-3px);background:#fff;box-shadow:0 12px 24px rgba(89,86,232,.13); }
@@ -615,7 +616,7 @@ button:focus-visible,a:focus-visible,input:focus-visible {
 :root[data-theme="dark"] .site-header .header-actions>.favorites-action,
 :root[data-theme="dark"] .site-header .header-actions>.cart-action { border-color:var(--glass-border);background:rgba(39,40,72,.72); }
 :root[data-theme="dark"] .site-header .theme-menu { background:rgba(30,31,59,.96);color:var(--ink); }
-:root[data-theme="dark"] .site-header.header .header-main { box-shadow:0 12px 40px rgba(0,0,0,.32),inset 0 1px 0 rgba(194,188,255,.12); }
+:root[data-theme="dark"] .site-header.header .header-main { box-shadow:none; }
 :root[data-theme="dark"] .site-header .theme-menu>button { color:var(--ink); }
 :root[data-theme="dark"] .site-header .account-menu a { color:var(--ink); }
 :root[data-theme="dark"] .redesign-hero { background:#171a3c; }
@@ -658,7 +659,7 @@ button:focus-visible,a:focus-visible,input:focus-visible {
 :root[data-theme="light"] .redesign-hero .hero-trust { color:#393e70; }
 :root[data-theme="light"] .redesign-hero .hero-trust span { border-color:rgba(255,255,255,.86);background:rgba(255,255,255,.52); }
 :root[data-theme="light"] .redesign-hero .hero-actions .secondary { border-color:rgba(104,72,245,.65);background:rgba(255,255,255,.38);color:#292b5e; }
-:root[data-theme="light"] .site-header.header .header-main { border-color:rgba(255,255,255,.82);background:rgba(255,255,255,.72); }
+:root[data-theme="light"] .site-header.header .header-main { border:0;background:transparent;box-shadow:none; }
 
 @media(max-width:1120px) {
   .site-header.header { width:calc(100% - 32px); }
@@ -701,7 +702,7 @@ button:focus-visible,a:focus-visible,input:focus-visible {
   .site-header .header-actions>.cart-action { width:37px;min-width:37px;height:37px;border-radius:12px; }
   .site-header .header-actions svg { width:18px;height:18px; }
   .site-header .header-actions b { top:-4px;right:-4px;width:17px;height:17px; }
-  .site-header .nav-shell { top:calc(100% + 7px); }
+  .site-header .nav-shell { top:100%; }
   .site-header .mega-menu { max-height:72vh;overflow:auto; }
   .redesign-hero { min-height:590px; }
   .hero-art { object-position:30% center; }

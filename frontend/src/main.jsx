@@ -8,6 +8,8 @@ import './styles/premium.css';
 import './styles/experience.css';
 import './styles/redesign.css';
 import './styles/mobile-liquid-glass.css';
+import './styles/visual-polish.css';
+import './styles/content-pages.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode><BrowserRouter basename={import.meta.env.BASE_URL}><StoreProvider><App/></StoreProvider></BrowserRouter></React.StrictMode>

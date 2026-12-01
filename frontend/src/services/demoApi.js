@@ -4,9 +4,23 @@ import { catalogProducts, demoBrands, demoCategories } from '../data/demoCatalog
 const carts = new Map();
 let favoriteIds = [];
 let lists = [...demoLists];
+const productOverrideKey = 'sina-demo-product-overrides';
+
+function readProductOverrides(){
+  try{
+    const stored=localStorage.getItem(productOverrideKey);
+    const overrides=stored?JSON.parse(stored):{};
+    return overrides&&typeof overrides==='object'&&!Array.isArray(overrides)?overrides:{};
+  }catch{return {}}
+}
+
+function getProducts(){
+  const overrides=readProductOverrides();
+  return catalogProducts.map(product=>({...product,...(overrides[product.id]||{})}));
+}
 
 const settings = {
-  name: 'سینا مد',
+  name: 'تجهیزات پزشکی سینا',
   phone: 'اطلاعات نمایشی',
   shippingFee: 0,
   freeShippingThreshold: 0
@@ -21,14 +35,14 @@ function normalizeParams(params = {}) {
 }
 
 function getProduct(productId) {
-  return catalogProducts.find(product =>
+  return getProducts().find(product =>
     product.id === productId || product.slug === productId
   ) || null;
 }
 
 function listProducts(params = {}) {
   const query = normalizeParams(params);
-  let items = [...catalogProducts];
+  let items = getProducts();
   if (query.category) items = items.filter(product =>
     product.categoryId === query.category || product.slug.startsWith(`${query.category}-`)
   );
@@ -46,20 +60,23 @@ function listProducts(params = {}) {
     );
   }
   if (query.featured === 'true') items = items.filter(product => product.featured);
-  if (query.bestSeller === 'true') items = items.filter(product => product.bestSeller);
+  if (query.bestSeller === 'true') items = items.filter(product => product.bestSeller || Number(product.purchaseCount) > 0);
   if (query.onSale === 'true') items = items.filter(product => product.onSale);
   if (query.newArrival === 'true') items = items.filter(product => product.newArrival);
+  if (query.hasWarranty === 'true') items = items.filter(product => String(product.warranty||'').trim() && !/ثبت نشده|نامشخص/i.test(product.warranty));
+  if (query.minRating) items = items.filter(product => Number(product.rating||0) >= Number(query.minRating));
   if (query.inStock === 'true') items = items.filter(product => product.stockQuantity > 0);
   if (query.minPrice) items = items.filter(product => product.price >= Number(query.minPrice));
   if (query.maxPrice) items = items.filter(product => product.price <= Number(query.maxPrice));
 
   const sorters = {
-    popular: (a, b) => Number(b.bestSeller) - Number(a.bestSeller) || a.price - b.price,
-    bestSeller: (a, b) => Number(b.bestSeller) - Number(a.bestSeller),
+    popular: (a, b) => Number(b.purchaseCount||0) - Number(a.purchaseCount||0) || a.price - b.price,
+    bestSeller: (a, b) => Number(b.purchaseCount||0) - Number(a.purchaseCount||0),
     newest: (a, b) => b.id.localeCompare(a.id),
-    priceAsc: (a, b) => a.price - b.price,
-    priceDesc: (a, b) => b.price - a.price,
-    highestDiscount: (a, b) => b.discountPercentage - a.discountPercentage
+    priceAsc: (a, b) => Number(a.price) - Number(b.price) || a.id.localeCompare(b.id),
+    priceDesc: (a, b) => Number(b.price) - Number(a.price) || a.id.localeCompare(b.id),
+    highestDiscount: (a, b) => b.discountPercentage - a.discountPercentage,
+    highestRated: (a, b) => Number(b.rating||0) - Number(a.rating||0)
   };
   items.sort(sorters[query.sort] || sorters.popular);
 
@@ -107,7 +124,7 @@ export const demoApi = {
   suggestions: async query => {
     const search = String(query || '').toLocaleLowerCase();
     return {
-      products: catalogProducts.filter(product => product.name.toLocaleLowerCase().includes(search)).slice(0, 5),
+      products: getProducts().filter(product => product.name.toLocaleLowerCase().includes(search)).slice(0, 5),
       categories: demoCategories.filter(category => category.name.toLocaleLowerCase().includes(search)).slice(0, 3),
       brands: demoBrands.filter(brand => brand.name.toLocaleLowerCase().includes(search)).slice(0, 3)
     };
@@ -143,9 +160,18 @@ export const demoApi = {
   }),
   adminOrders: async () => [],
   updateOrderStatus: async () => ({ success: true }),
-  adminProducts: async () => ({ items: catalogProducts, pagination: { page: 1, limit: 48, total: catalogProducts.length, pages: 2 } }),
+  adminProducts: async () => ({ items: getProducts(), pagination: { page: 1, limit: 48, total: catalogProducts.length, pages: 1 } }),
   createProduct: async () => { throw failure('مدیریت محصولات در نسخهٔ نمایشی فقط‌خواندنی است.'); },
-  updateProduct: async () => { throw failure('مدیریت محصولات در نسخهٔ نمایشی فقط‌خواندنی است.'); },
+  updateProduct: async (id, body) => {
+    const product=getProduct(id);
+    if(!product)throw failure('محصول نمایشی پیدا نشد',404);
+    const allowed=['featured','onSale'];
+    const changes=Object.fromEntries(allowed.filter(key=>typeof body?.[key]==='boolean').map(key=>[key,body[key]]));
+    const overrides={...readProductOverrides(),[product.id]:{...(readProductOverrides()[product.id]||{}),...changes}};
+    try{localStorage.setItem(productOverrideKey,JSON.stringify(overrides))}
+    catch{throw failure('ذخیره تنظیم نمایشی در این مرورگر ممکن نشد')}
+    return {...product,...changes};
+  },
   deleteProduct: async () => { throw failure('مدیریت محصولات در نسخهٔ نمایشی فقط‌خواندنی است.'); },
   adminCategories: async () => demoCategories,
   createCategory: async () => { throw failure('مدیریت دسته‌ها در نسخهٔ نمایشی فقط‌خواندنی است.'); },

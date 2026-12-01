@@ -37,10 +37,20 @@ export function queryProductCatalog(products, query = {}) {
   }
 
   if (query.featured === 'true') items = items.filter(product => product.featured);
-  if (query.bestSeller === 'true') items = items.filter(product => product.bestSeller);
+  if (query.bestSeller === 'true') items = items.filter(product =>
+    product.bestSeller || (Number(product.purchaseCount) || 0) > 0
+  );
   if (query.newArrival === 'true') items = items.filter(product => product.newArrival);
   if (query.onSale === 'true') items = items.filter(product => product.onSale);
   if (query.inStock === 'true') items = items.filter(product => product.stockQuantity > 0);
+  if (query.hasWarranty === 'true') items = items.filter(product => {
+    const warranty = normalize(product.warranty);
+    return warranty.length > 0 && !warranty.includes('ثبت نشده') && !warranty.includes('نامشخص');
+  });
+  const minRating = Number(query.minRating);
+  if (String(query.minRating ?? '').trim() && Number.isFinite(minRating)) {
+    items = items.filter(product => (Number(product.rating) || 0) >= minRating);
+  }
 
   const minPrice = Number(query.minPrice);
   if (String(query.minPrice ?? '').trim() && Number.isFinite(minPrice)) {
@@ -55,11 +65,17 @@ export function queryProductCatalog(products, query = {}) {
   const search = normalize(query.search);
   const sort = query.sort || 'popular';
   const byNumber = key => (a, b) => (Number(b[key]) || 0) - (Number(a[key]) || 0);
-  if (sort === 'priceAsc') items.sort((a, b) => a.price - b.price);
-  else if (sort === 'priceDesc') items.sort((a, b) => b.price - a.price);
+  if (sort === 'priceAsc') items.sort((a, b) => Number(a.price) - Number(b.price) || a.id.localeCompare(b.id));
+  else if (sort === 'priceDesc') items.sort((a, b) => Number(b.price) - Number(a.price) || a.id.localeCompare(b.id));
   else if (sort === 'newest') items.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-  else if (sort === 'bestSeller') items.sort(byNumber('purchaseCount'));
+  else if (sort === 'bestSeller' || (query.bestSeller === 'true' && sort === 'popular')) {
+    if (sort === 'bestSeller') {
+      items = items.filter(product => product.bestSeller || (Number(product.purchaseCount) || 0) > 0);
+    }
+    items.sort(byNumber('purchaseCount'));
+  }
   else if (sort === 'highestDiscount') items.sort(byNumber('discountPercentage'));
+  else if (sort === 'highestRated') items.sort(byNumber('rating'));
   else if (sort === 'relevance' && search) {
     const score = product => {
       const name = normalize(product.name);
