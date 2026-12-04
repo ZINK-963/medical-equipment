@@ -1,10 +1,26 @@
-import { demoCustomer, demoLists, demoOrders, demoQuotes } from '../data/demoData';
-import { catalogProducts, demoBrands, demoCategories } from '../data/demoCatalog';
+import { demoCustomer, demoLists, demoOrders, demoQuotes } from '../data/demoData.js';
+import { catalogProducts, demoBrands, demoCategories } from '../data/demoCatalog.js';
 
 const carts = new Map();
 let favoriteIds = [];
 let lists = [...demoLists];
 const productOverrideKey = 'sina-demo-product-overrides';
+const customProductsKey = 'sina-demo-admin-products';
+let demoOrderState = [...demoOrders];
+
+function readCustomProducts(){
+  try{
+    const stored=localStorage.getItem(customProductsKey);
+    const products=stored?JSON.parse(stored):[];
+    if(!Array.isArray(products))throw new Error('فهرست محصولات نمایشی معتبر نیست');
+    return products;
+  }catch(error){throw failure(`خواندن محصولات ذخیره‌شده ممکن نشد: ${error.message}`)}
+}
+
+function saveCustomProducts(products){
+  try{localStorage.setItem(customProductsKey,JSON.stringify(products))}
+  catch{throw failure('ذخیره محصول در مرورگر ممکن نشد؛ فضای ذخیره‌سازی را بررسی کنید')}
+}
 
 function readProductOverrides(){
   try{
@@ -16,7 +32,7 @@ function readProductOverrides(){
 
 function getProducts(){
   const overrides=readProductOverrides();
-  return catalogProducts.map(product=>({...product,...(overrides[product.id]||{})}));
+  return [...catalogProducts.map(product=>({...product,...(overrides[product.id]||{})})),...readCustomProducts()];
 }
 
 const settings = {
@@ -42,7 +58,7 @@ function getProduct(productId) {
 
 function listProducts(params = {}) {
   const query = normalizeParams(params);
-  let items = getProducts();
+  let items = getProducts().filter(product=>product.published!==false);
   if (query.category) items = items.filter(product =>
     product.categoryId === query.category || product.slug.startsWith(`${query.category}-`)
   );
@@ -66,8 +82,6 @@ function listProducts(params = {}) {
   if (query.hasWarranty === 'true') items = items.filter(product => String(product.warranty||'').trim() && !/ثبت نشده|نامشخص/i.test(product.warranty));
   if (query.minRating) items = items.filter(product => Number(product.rating||0) >= Number(query.minRating));
   if (query.inStock === 'true') items = items.filter(product => product.stockQuantity > 0);
-  if (query.minPrice) items = items.filter(product => product.price >= Number(query.minPrice));
-  if (query.maxPrice) items = items.filter(product => product.price <= Number(query.maxPrice));
 
   const sorters = {
     popular: (a, b) => Number(b.purchaseCount||0) - Number(a.purchaseCount||0) || a.price - b.price,
@@ -139,7 +153,7 @@ export const demoApi = {
   checkout: async () => { throw failure('ثبت سفارش واقعی در نسخهٔ نمایشی غیرفعال است.'); },
   track: async () => { throw failure('پیگیری سفارش واقعی در نسخهٔ نمایشی غیرفعال است.'); },
   quote: async () => ({ demo: true }),
-  accountOrders: async () => demoOrders,
+  accountOrders: async () => demoOrderState,
   accountQuotes: async () => demoQuotes,
   favorites: async () => catalogProducts.filter(product => favoriteIds.includes(product.id)),
   toggleFavorite: async id => {
@@ -155,24 +169,53 @@ export const demoApi = {
   },
   deleteShoppingList: async id => { lists = lists.filter(list => list.id !== id); return { success: true }; },
   adminStats: async () => ({
-    todayOrders: 2, todaySales: 0, monthlySales: 0, totalProducts: catalogProducts.length,
-    lowStock: 1, pendingOrders: 1, pendingQuotes: 1, totalCustomers: 0
+    todayOrders: 2, todaySales: 0, monthlySales: 0, totalProducts: getProducts().length,
+    lowStock: 1, pendingOrders: 1, pendingQuotes: 1, totalCustomers: 1,
+    monthlySalesTrend:[4200000,5100000,3900000,6800000,7200000,6100000],
+    monthlyLoginTrend:[18,24,21,32,28,37],
+    trendLabels:['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور']
   }),
-  adminOrders: async () => [],
-  updateOrderStatus: async () => ({ success: true }),
-  adminProducts: async () => ({ items: getProducts(), pagination: { page: 1, limit: 48, total: catalogProducts.length, pages: 1 } }),
-  createProduct: async () => { throw failure('مدیریت محصولات در نسخهٔ نمایشی فقط‌خواندنی است.'); },
+  adminOrders: async () => demoOrderState,
+  updateOrderStatus: async (id,status) => {
+    demoOrderState=demoOrderState.map(order=>order.id===id?{...order,status}:order);
+    return demoOrderState.find(order=>order.id===id)||null;
+  },
+  adminProducts: async () => ({ items: getProducts(), pagination: { page: 1, limit: 48, total: getProducts().length, pages: 1 } }),
+  createProduct: async body => {
+    if(!body?.name||!body?.sku||!body?.slug||!Number.isFinite(Number(body.price)))throw failure('نام، کد، نشانی و قیمت معتبر برای محصول الزامی است');
+    if((body.images||[]).length>3)throw failure('حداکثر سه تصویر برای هر محصول مجاز است');
+    const products=readCustomProducts();
+    if([...getProducts()].some(product=>product.sku===body.sku||product.slug===body.slug))throw failure('کد یا نشانی این محصول قبلاً ثبت شده است',409);
+    const price=Number(body.price),originalPrice=Number(body.originalPrice||body.price);
+    if(originalPrice<price)throw failure('قیمت اصلی نمی‌تواند کمتر از قیمت فروش باشد');
+    const product={...body,id:`demo-product-${Date.now()}`,price,originalPrice,discountPercentage:originalPrice>price?Math.round((1-price/originalPrice)*100):0,stockQuantity:Number(body.stockQuantity||0),images:body.images||[],adminManagedImages:true,published:body.published!==false,demoData:true,createdAt:new Date().toISOString()};
+    saveCustomProducts([product,...products]);
+    return product;
+  },
   updateProduct: async (id, body) => {
     const product=getProduct(id);
     if(!product)throw failure('محصول نمایشی پیدا نشد',404);
-    const allowed=['featured','onSale'];
-    const changes=Object.fromEntries(allowed.filter(key=>typeof body?.[key]==='boolean').map(key=>[key,body[key]]));
-    const overrides={...readProductOverrides(),[product.id]:{...(readProductOverrides()[product.id]||{}),...changes}};
+    if((body.images||product.images||[]).length>3)throw failure('حداکثر سه تصویر برای هر محصول مجاز است');
+    const changes={...body,price:Number(body.price??product.price),originalPrice:Number(body.originalPrice??product.originalPrice??body.price??product.price),stockQuantity:Number(body.stockQuantity??product.stockQuantity)};
+    if(readCustomProducts().some(item=>item.id===id)){
+      saveCustomProducts(readCustomProducts().map(item=>item.id===id?{...item,...changes}:item));
+      return {...product,...changes};
+    }
+    const currentOverrides=readProductOverrides();
+    const overrides={...currentOverrides,[product.id]:{...(currentOverrides[product.id]||{}),...changes}};
     try{localStorage.setItem(productOverrideKey,JSON.stringify(overrides))}
     catch{throw failure('ذخیره تنظیم نمایشی در این مرورگر ممکن نشد')}
     return {...product,...changes};
   },
-  deleteProduct: async () => { throw failure('مدیریت محصولات در نسخهٔ نمایشی فقط‌خواندنی است.'); },
+  deleteProduct: async id => {
+    const product=getProduct(id);
+    if(!product)throw failure('محصول نمایشی پیدا نشد',404);
+    if(readCustomProducts().some(item=>item.id===id)){
+      saveCustomProducts(readCustomProducts().filter(item=>item.id!==id));
+      return {...product,published:false};
+    }
+    return demoApi.updateProduct(id,{published:false});
+  },
   adminCategories: async () => demoCategories,
   createCategory: async () => { throw failure('مدیریت دسته‌ها در نسخهٔ نمایشی فقط‌خواندنی است.'); },
   updateCategory: async () => { throw failure('مدیریت دسته‌ها در نسخهٔ نمایشی فقط‌خواندنی است.'); },
@@ -184,6 +227,9 @@ export const demoApi = {
   adminQuotes: async () => demoQuotes,
   updateQuoteStatus: async () => ({ success: true }),
   updateSettings: async () => { throw failure('تنظیمات در نسخهٔ نمایشی فقط‌خواندنی است.'); },
-  adminUsers: async () => [],
+  adminUsers: async () => [
+    {...demoCustomer,active:true,createdAt:new Date().toISOString()},
+    {id:demoAdmin.id,name:demoAdmin.name,phone:demoAdmin.phone,role:demoAdmin.role,active:true,createdAt:new Date().toISOString()}
+  ],
   updateUserActive: async () => { throw failure('مدیریت کاربران در نسخهٔ نمایشی فقط‌خواندنی است.'); }
 };

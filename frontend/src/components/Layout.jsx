@@ -9,8 +9,8 @@ import useAnimatedPresence from './useAnimatedPresence';
 const logoSrc = `${import.meta.env.BASE_URL}images/sina-med-logo.png`;
 
 export function Header(){
-  const [categories,setCategories]=useState([]),[brands,setBrands]=useState([]),[navError,setNavError]=useState(''),[query,setQuery]=useState(''),[suggestions,setSuggestions]=useState(null),[searchError,setSearchError]=useState(''),[mega,setMega]=useState(false),[navOpen,setNavOpen]=useState(false),[account,setAccount]=useState(false),[cartOpen,setCartOpen]=useState(false),[scrolled,setScrolled]=useState(false);
-  const navigate=useNavigate(),{pathname}=useLocation(),{cart,favorites,user,updateQuantity,removeCartItem,signOut}=useStore();
+  const [categories,setCategories]=useState([]),[brands,setBrands]=useState([]),[navError,setNavError]=useState(''),[query,setQuery]=useState(''),[suggestions,setSuggestions]=useState(null),[searchError,setSearchError]=useState(''),[mega,setMega]=useState(false),[navOpen,setNavOpen]=useState(false),[account,setAccount]=useState(false),[scrolled,setScrolled]=useState(false);
+  const navigate=useNavigate(),{pathname}=useLocation(),{cart,favorites,user,signOut}=useStore();
   const searchRef=useRef(null),megaTimer=useRef(null);
   useEffect(()=>{let active=true;Promise.all([api.categories(),api.brands()]).then(([c,b])=>{if(active){setCategories(c);setBrands(b);setNavError('')}}).catch(error=>{if(active)setNavError(error.message)});return()=>{active=false}},[]);
   useEffect(()=>{
@@ -20,7 +20,7 @@ export function Header(){
     return ()=>window.removeEventListener('scroll',update);
   },[]);
   useEffect(()=>{
-    const close=e=>{if(e.key==='Escape'){setMega(false);setNavOpen(false);setAccount(false);setSuggestions(null);setSearchError('');setCartOpen(false)}};
+    const close=e=>{if(e.key==='Escape'){setMega(false);setNavOpen(false);setAccount(false);setSuggestions(null);setSearchError('')}};
     document.addEventListener('keydown',close);
     return ()=>document.removeEventListener('keydown',close);
   },[]);
@@ -50,13 +50,11 @@ export function Header(){
   };
   useEffect(()=>()=>clearTimeout(megaTimer.current),[]);
   const cartItems=cart.items||[];
-  const subtotal=cartItems.reduce((sum,line)=>sum+(Number(line.price)||0)*line.quantity,0);
   const navExpanded=Boolean(navOpen||mega);
   const suggestionsOpen=Boolean(suggestions||searchError);
   const [megaMounted,megaClosing]=useAnimatedPresence(navExpanded);
   const [accountMounted,accountClosing]=useAnimatedPresence(account,200);
   const [suggestionsMounted,suggestionsClosing]=useAnimatedPresence(suggestionsOpen,180);
-  const [cartMounted,cartClosing]=useAnimatedPresence(cartOpen);
   const expanded=Boolean(navExpanded||account||suggestionsOpen);
   return <>
     <header className={`header island-header site-header${expanded?' is-expanded':''}${scrolled?' is-scrolled':''}`} onMouseLeave={closeMega} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))closeMega()}}>
@@ -78,7 +76,7 @@ export function Header(){
           <Link to="/contact" className="header-contact-action" aria-label="ارتباط با ما"><PhoneCall/></Link>
           <div className={`account-menu-wrap${user?' has-user':''}`}><button onClick={()=>{setMega(false);setNavOpen(false);setSuggestions(null);setSearchError('');setAccount(v=>!v)}} aria-expanded={account} aria-controls="account-menu" aria-label={user?.name||'ورود به حساب کاربری'}><User/><span>{user?.name||'ورود'}</span></button>{accountMounted&&<div className={`account-menu${accountClosing?' is-closing':''}`} id="account-menu"><strong>{user?.name||'حساب کاربری'}</strong>{user?<><Link to="/account" onClick={()=>setAccount(false)}>داشبورد حساب</Link><Link to="/track" onClick={()=>setAccount(false)}>پیگیری سفارش</Link><button type="button" onClick={async()=>{setAccount(false);await signOut();navigate('/login')}}>خروج از حساب</button></>:<><Link to="/login" state={{showRouteTransition:true}} onClick={()=>setAccount(false)}>ورود با کد یک‌بارمصرف</Link><Link to="/track" onClick={()=>setAccount(false)}>پیگیری سفارش</Link></>}</div>}</div>
           <Link to="/favorites" className="favorites-action" aria-label={`علاقه‌مندی‌ها، ${favorites.length} کالا`}><Heart/>{favorites.length>0&&<b>{favorites.length}</b>}</Link>
-          <button className="cart-action" onClick={()=>{setCartOpen(true);setAccount(false);setMega(false);setNavOpen(false)}} aria-label={`سبد خرید، ${cartItems.length} کالا`} aria-expanded={cartOpen} aria-controls="cart-drawer"><ShoppingCart/>{cartItems.length>0&&<b>{cartItems.length}</b>}</button>
+          <button className="cart-action" onClick={()=>{setAccount(false);setMega(false);setNavOpen(false);navigate('/cart')}} aria-label={`سبد خرید، ${cartItems.length} کالا`}><ShoppingCart/>{cartItems.length>0&&<b>{cartItems.length}</b>}</button>
         </nav>
       </div>
       {megaMounted&&<div className={`nav-shell${megaClosing?' is-closing':''}`}><div className="nav-wrap"><section className={`mega-menu${megaClosing?' is-closing':''}`} id="category-mega-menu" aria-label="دسته‌بندی‌ها و دسترسی سریع" onMouseEnter={()=>clearTimeout(megaTimer.current)} onMouseLeave={closeMega}>
@@ -89,12 +87,11 @@ export function Header(){
         </div>
       </section></div></div>}
     </header>
-    {cartMounted&&<><div className={`overlay cart-overlay${cartClosing?' is-closing':''}`} onClick={()=>setCartOpen(false)}></div><aside className={`cart-drawer${cartClosing?' is-closing':''}`} id="cart-drawer" role="dialog" aria-modal={cartOpen||undefined} aria-label="سبد خرید"><div className="drawer-head"><div><strong>سبد خرید شما</strong><small>{cartItems.length} کالا</small></div><button onClick={()=>setCartOpen(false)} aria-label="بستن سبد خرید"><X/></button></div><div className="cart-drawer-items">{cartItems.length?cartItems.map(line=><div className="drawer-cart-item" key={line.productId}><div className="drawer-item-name"><strong>{line.name}</strong><span>{Number(line.price).toLocaleString('fa-IR')} تومان</span></div><div className="qty"><button aria-label={`کاهش تعداد ${line.name}`} onClick={()=>updateQuantity(line.productId,Math.max(1,line.quantity-1))}><Minus/></button><span>{line.quantity}</span><button aria-label={`افزایش تعداد ${line.name}`} onClick={()=>updateQuantity(line.productId,line.quantity+1)}><Plus/></button></div><button className="remove" aria-label={`حذف ${line.name} از سبد`} onClick={()=>removeCartItem(line.productId)}><Trash2 size={16}/></button></div>):<div className="drawer-empty"><ShoppingCart/><strong>سبد خرید خالی است</strong><Link to="/products" onClick={()=>setCartOpen(false)}>مشاهده محصولات</Link></div>}</div>{cartItems.length>0&&<div className="drawer-cart-summary"><div><span>جمع جزء</span><b>{subtotal.toLocaleString('fa-IR')} تومان</b></div><Link to="/cart" onClick={()=>setCartOpen(false)}>مشاهده سبد خرید</Link><button onClick={()=>{setCartOpen(false);navigate('/checkout')}}>ادامه خرید</button></div>}</aside></>}
   </>
 }
 
 export function Footer(){
-  return <footer className="site-footer"><div className="container footer-grid"><div><Link to="/" className="brand site-brand footer-brand"><img src={logoSrc} alt="نشان تجهیزات پزشکی سینا"/><span><strong>تجهیزات پزشکی سینا</strong></span></Link><p>محصولات پزشکی را جست‌وجو کنید، مشخصات ثبت‌شده را بررسی کنید و در صورت نیاز با فروشگاه در ارتباط باشید.</p><div className="footer-contact-bubbles"><a href="tel:09911749536" aria-label="تماس با شماره ۰۹۹۱۱۷۴۹۵۳۶"><PhoneCall/><span>۰۹۹۱۱۷۴۹۵۳۶</span></a><a href="tel:09916407642" aria-label="تماس با شماره ۰۹۹۱۶۴۰۷۶۴۲"><PhoneCall/><span>۰۹۹۱۶۴۰۷۶۴۲</span></a><a href="mailto:mohammad.tahadabiri9536@gmail.com" aria-label="ارسال ایمیل"><Mail/><span>ایمیل</span></a><a href="https://www.instagram.com/" target="_blank" rel="noreferrer" aria-label="صفحه اینستاگرام"><Instagram/><span>اینستاگرام</span></a></div></div><div><strong>خدمات مشتریان</strong><Link to="/shipping">روش‌های ارسال</Link><Link to="/returns">رویه بازگشت</Link><Link to="/warranty">گارانتی</Link><Link to="/faq">پرسش‌های متداول</Link></div><div><strong>دسترسی سریع</strong><Link to="/finder">انتخاب هوشمند</Link><Link to="/quote">درخواست استعلام</Link><Link to="/track">پیگیری سفارش</Link><Link to="/account">حساب کاربری</Link></div><div><strong>درباره فروشگاه</strong><Link to="/about">درباره ما</Link><Link to="/contact">تماس با ما</Link><Link to="/blog">مجله سلامت</Link><a href={`${import.meta.env.BASE_URL}images/products/ATTRIBUTIONS.md`}>منابع و مجوز تصاویر</a></div></div><div className="container copyright"><span>تمام حقوق محفوظ است.</span><span>نسخهٔ نمایشی فرانت‌اند</span></div></footer>
+  return <footer className="site-footer"><div className="container footer-grid"><div><Link to="/" className="brand site-brand footer-brand"><img src={logoSrc} alt="نشان تجهیزات پزشکی سینا"/><span><strong>تجهیزات پزشکی سینا</strong></span></Link><p>محصولات پزشکی را جست‌وجو کنید، مشخصات ثبت‌شده را بررسی کنید و در صورت نیاز با فروشگاه در ارتباط باشید.</p><div className="footer-contact-bubbles"><a href="tel:09911749536" aria-label="تماس با شماره ۰۹۹۱۱۷۴۹۵۳۶"><PhoneCall/><span>۰۹۹۱۱۷۴۹۵۳۶</span></a><a href="tel:09916407642" aria-label="تماس با شماره ۰۹۹۱۶۴۰۷۶۴۲"><PhoneCall/><span>۰۹۹۱۶۴۰۷۶۴۲</span></a><a href="mailto:mohammad.tahadabiri9536@gmail.com" aria-label="ارسال ایمیل"><Mail/><span>ایمیل</span></a><a href="https://www.instagram.com/" target="_blank" rel="noreferrer" aria-label="صفحه اینستاگرام"><Instagram/><span>اینستاگرام</span></a></div></div><div><strong>خدمات مشتریان</strong><Link to="/shipping">روش‌های ارسال</Link><Link to="/returns">رویه بازگشت</Link><Link to="/warranty">گارانتی</Link><Link to="/faq">پرسش‌های متداول</Link></div><div><strong>دسترسی سریع</strong><Link to="/finder">انتخاب هوشمند</Link><Link to="/quote">درخواست استعلام</Link><Link to="/track">پیگیری سفارش</Link><Link to="/account">حساب کاربری</Link></div><div><strong>درباره فروشگاه</strong><Link to="/about">درباره ما</Link><Link to="/contact">تماس با ما</Link><Link to="/blog">مجله سلامت</Link></div></div><div className="container copyright"><span>تمام حقوق محفوظ است.</span><span>نسخهٔ نمایشی فرانت‌اند</span></div></footer>
 }
 
 export function BottomNav(){

@@ -6,6 +6,7 @@ import test, { after, before } from 'node:test';
 
 const dataDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'sina-api-test-'));
 process.env.DATA_DIR = dataDirectory;
+process.env.UPLOADS_DIR = path.join(dataDirectory, 'uploads');
 process.env.JWT_SECRET = 'test-secret-with-more-than-thirty-two-characters';
 process.env.ADMIN_PHONE = '09120000000';
 process.env.ADMIN_PASSWORD = 'integration-admin-password';
@@ -90,18 +91,52 @@ test('protects customer data and commits checkout exactly once', async () => {
   const adminCookie = adminLogin.headers.get('set-cookie').split(';')[0];
   const adminStats = await fetch(`${origin}/admin/stats`, { headers: { Cookie: adminCookie } });
   assert.equal(adminStats.status, 200);
+  const trends = (await adminStats.json()).data;
+  assert.equal(trends.monthlySalesTrend.length, 6);
+  assert.equal(trends.monthlyLoginTrend.length, 6);
+  assert.ok(trends.monthlyLoginTrend[5] >= 1);
+  const imageForm = new FormData();
+  imageForm.append('images', new Blob([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0])], { type: 'image/png' }), 'equipment.png');
+  const uploadResponse = await fetch(`${origin}/admin/uploads`, { method: 'POST', headers: { Cookie: adminCookie }, body: imageForm });
+  assert.equal(uploadResponse.status, 200);
+  const [uploadedImage] = (await uploadResponse.json()).data;
+  assert.match(uploadedImage, /^\/uploads\/[a-f0-9-]+\.png$/);
+  const createdProductResponse = await fetch(`${origin}/admin/products`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+    body: JSON.stringify({
+      name: 'محصول پنل مدیریت', sku: 'ADMIN-NEW-1', slug: 'admin-new-product',
+      categoryId: 'home', price: 80000, originalPrice: 100000, stockQuantity: 4,
+      model: 'M-1', countryOfOrigin: 'ژاپن', specifications: { نوع: 'دیجیتال' },
+      images: [uploadedImage], adminManagedImages: true
+    })
+  });
+  assert.equal(createdProductResponse.status, 200);
+  const createdProduct = (await createdProductResponse.json()).data;
+  assert.equal(createdProduct.model, 'M-1');
+  assert.equal(createdProduct.discountPercentage, 20);
+  assert.deepEqual(createdProduct.images, [uploadedImage]);
+  const tooManyImagesResponse = await fetch(`${origin}/admin/products`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+    body: JSON.stringify({
+      name: 'محصول تصاویر زیاد', sku: 'ADMIN-NEW-2', slug: 'too-many-images',
+      price: 1, stockQuantity: 1, images: ['/one', '/two', '/three', '/four']
+    })
+  });
+  assert.equal(tooManyImagesResponse.status, 400);
   const adminUsers = await fetch(`${origin}/admin/users`, { headers: { Cookie: adminCookie } });
   const userRows = (await adminUsers.json()).data;
   assert.equal(userRows.some(user => 'passwordHash' in user), false);
   const publicProduct = await fetch(`${origin}/products/prd-test`);
   assert.equal('costPrice' in (await publicProduct.json()).data, false);
-  const viewsBeforeCompare = (await repository.readJson('products.json'))[0].viewCount;
+  const viewsBeforeCompare = (await repository.readJson('products.json')).find(product => product.id === 'prd-test').viewCount;
   const comparedProducts = await fetch(`${origin}/products/compare?ids=prd-test`);
   const comparedProduct = (await comparedProducts.json()).data[0];
   assert.equal(comparedProducts.status, 200);
   assert.equal(comparedProduct.id, 'prd-test');
   assert.equal('costPrice' in comparedProduct, false);
-  assert.equal((await repository.readJson('products.json'))[0].viewCount, viewsBeforeCompare);
+  assert.equal((await repository.readJson('products.json')).find(product => product.id === 'prd-test').viewCount, viewsBeforeCompare);
 
   const cartResponse = await fetch(`${origin}/cart/test-cart`, {
     method: 'PUT',
@@ -139,7 +174,7 @@ test('protects customer data and commits checkout exactly once', async () => {
   const repeatedOrder = (await repeatedCheckoutResponse.json()).data;
   assert.equal(repeatedCheckoutResponse.status, 200);
   assert.equal(repeatedOrder.id, firstOrder.id);
-  assert.equal((await repository.readJson('products.json'))[0].stockQuantity, 1);
+  assert.equal((await repository.readJson('products.json')).find(product => product.id === 'prd-test').stockQuantity, 1);
   assert.equal((await repository.readJson('orders.json')).length, 1);
 
   const missingPhone = await fetch(`${origin}/orders/track/${encodeURIComponent(firstOrder.id)}`, { method: 'POST' });
@@ -164,12 +199,12 @@ test('protects customer data and commits checkout exactly once', async () => {
     body: JSON.stringify({ status: 'لغو شده' })
   });
   assert.equal(cancelOrder.status, 200);
-  assert.equal((await repository.readJson('products.json'))[0].stockQuantity, 2);
+  assert.equal((await repository.readJson('products.json')).find(product => product.id === 'prd-test').stockQuantity, 2);
   const invalidTransition = await fetch(`${origin}/admin/orders/${encodeURIComponent(firstOrder.id)}/status`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
     body: JSON.stringify({ status: 'ارسال شده' })
   });
   assert.equal(invalidTransition.status, 409);
-  assert.equal((await repository.readJson('products.json'))[0].stockQuantity, 2);
+  assert.equal((await repository.readJson('products.json')).find(product => product.id === 'prd-test').stockQuantity, 2);
 });

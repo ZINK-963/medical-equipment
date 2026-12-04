@@ -1,12 +1,18 @@
 import { randomBytes, randomUUID } from 'node:crypto';
+import { mkdir, unlink, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
+import multer from 'multer';
 import config from '../config/index.js';
 import { readJson, transactJson } from '../repositories/jsonRepository.js';
 import { authenticate, clearAuthCookie, optionalAuthenticate, requireAdmin, setAuthCookie } from '../middleware/auth.js';
 import { queryProductCatalog } from '../services/productCatalog.js';
 
 const router = Router();
+const uploadsDirectory = process.env.UPLOADS_DIR || fileURLToPath(new URL('../../uploads/', import.meta.url));
+const imageUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 3 * 1024 * 1024, files: 3 } });
 const ok = (res, data, message = 'عملیات انجام شد') => res.json({ success: true, data, message });
 const productName = 'products.json';
 const orderStatuses = ['در انتظار پرداخت', 'در حال پردازش', 'ارسال شده', 'تحویل شده', 'لغو شده'];
@@ -87,6 +93,8 @@ function totals(subtotal, settings) {
 function productInput(body, existing = {}, categories = [], brands = []) {
   const name = requireText(body.name ?? existing.name, 'نام محصول', 180);
   const price = requireNumber(body.price ?? existing.price, 'قیمت');
+  const originalPrice = requireNumber(body.originalPrice ?? existing.originalPrice ?? price, 'قیمت اصلی');
+  if (originalPrice < price) throw new HttpError(400, 'قیمت اصلی نمی‌تواند کمتر از قیمت فروش باشد', 'VALIDATION_ERROR');
   const stockQuantity = requireNumber(body.stockQuantity ?? existing.stockQuantity ?? 0, 'موجودی', { maximum: 10000000 });
   const categoryId = String(body.categoryId ?? existing.categoryId ?? '');
   const category = categories.find(item => item.id === categoryId);
@@ -94,7 +102,7 @@ function productInput(body, existing = {}, categories = [], brands = []) {
   const brand = brands.find(item => item.id === brandId);
   const images = body.images ?? existing.images ?? [];
   const specifications = body.specifications ?? existing.specifications ?? {};
-  if (!Array.isArray(images) || images.length > 20 || images.some(image => typeof image !== 'string' || image.length > 2000)) {
+  if (!Array.isArray(images) || images.length > 3 || images.some(image => typeof image !== 'string' || image.length > 300)) {
     throw new HttpError(400, 'فهرست تصاویر معتبر نیست', 'VALIDATION_ERROR');
   }
   if (!specifications || typeof specifications !== 'object' || Array.isArray(specifications)) {
@@ -118,19 +126,22 @@ function productInput(body, existing = {}, categories = [], brands = []) {
     slug: requireText(body.slug ?? existing.slug ?? `product-${randomUUID()}`, 'نشانی محصول', 180),
     brand: String(brand?.name ?? body.brand ?? existing.brand ?? '').trim().slice(0, 120),
     brandId,
+    model: String(body.model ?? existing.model ?? '').trim().slice(0, 120),
+    countryOfOrigin: String(body.countryOfOrigin ?? existing.countryOfOrigin ?? '').trim().slice(0, 120),
     categoryId,
     category: category?.name || String(body.category ?? existing.category ?? '').trim(),
     shortDescription: String(body.shortDescription ?? existing.shortDescription ?? '').slice(0, 500),
     description: String(body.description ?? existing.description ?? '').slice(0, 10000),
     price,
-    originalPrice: requireNumber(body.originalPrice ?? existing.originalPrice ?? price, 'قیمت پیشین'),
-    discountPercentage: requireNumber(body.discountPercentage ?? existing.discountPercentage ?? 0, 'درصد تخفیف', { maximum: 100 }),
+    originalPrice,
+    discountPercentage: originalPrice > price ? Math.round((1 - price / originalPrice) * 100) : 0,
     costPrice: requireNumber(body.costPrice ?? existing.costPrice ?? 0, 'قیمت خرید'),
     stockQuantity,
     stockStatus: stockQuantity > 0 ? 'available' : 'unavailable',
     minimumOrderQuantity,
     maximumOrderQuantity,
     images,
+    adminManagedImages: booleanValue(body.adminManagedImages, existing.adminManagedImages ?? images.length > 0, 'وضعیت تصاویر محصول'),
     mainImage: String(body.mainImage ?? existing.mainImage ?? ''),
     imageAlt: String(body.imageAlt ?? existing.imageAlt ?? name).slice(0, 180),
     specifications,
@@ -239,6 +250,14 @@ register('post', '/auth/login', async (req, res) => {
   }
   if (!user.active) throw new HttpError(403, 'حساب کاربری غیرفعال است', 'INACTIVE_ACCOUNT');
   setAuthCookie(res, user);
+  transactJson(['activity-logs.json'], documents => ({
+    result: true,
+    documents: {
+      'activity-logs.json': [...documents['activity-logs.json'], {
+        id: `activity-${randomUUID()}`, userId: user.id, action: 'login', createdAt: new Date().toISOString()
+      }]
+    }
+  }));
   ok(res, { user: publicUser(user) }, 'ورود موفق');
 });
 
@@ -527,14 +546,26 @@ register('delete', '/account/lists/:id', authenticate, async (req, res) => {
 });
 
 register('get', '/admin/stats', authenticate, requireAdmin, async (req, res) => {
-  const [orders, products, users, quotes] = await Promise.all([
-    readJson('orders.json'), readJson(productName), readJson('users.json'), readJson('quote-requests.json')
+  const [orders, products, users, quotes, activityLogs] = await Promise.all([
+    readJson('orders.json'), readJson(productName), readJson('users.json'), readJson('quote-requests.json'), readJson('activity-logs.json')
   ]);
   const now = new Date();
   const today = now.toISOString().slice(0, 10);
   const month = now.toISOString().slice(0, 7);
   const paidOrders = orders.filter(order => order.payment?.status === 'paid');
   const sumSales = predicate => paidOrders.filter(predicate).reduce((sum, order) => sum + (order.total || 0), 0);
+  const trendMonths = Array.from({ length: 6 }, (_, index) => {
+    const date = new Date(now);
+    date.setUTCDate(1);
+    date.setUTCMonth(date.getUTCMonth() - (5 - index));
+    const key = date.toISOString().slice(0, 7);
+    return {
+      key,
+      label: date.toLocaleDateString('fa-IR', { month: 'short', timeZone: 'UTC' }),
+      sales: sumSales(order => order.createdAt?.slice(0, 7) === key),
+      logins: new Set(activityLogs.filter(log => log.action === 'login' && log.createdAt?.slice(0, 7) === key).map(log => log.userId)).size
+    };
+  });
   ok(res, {
     todayOrders: orders.filter(order => order.createdAt?.slice(0, 10) === today).length,
     todaySales: sumSales(order => order.createdAt?.slice(0, 10) === today),
@@ -545,7 +576,10 @@ register('get', '/admin/stats', authenticate, requireAdmin, async (req, res) => 
     pendingOrders: orders.filter(order => !['تحویل شده', 'لغو شده'].includes(order.status)).length,
     pendingQuotes: quotes.filter(quote => quote.status === 'جدید').length,
     newCustomers: users.filter(user => user.role === 'customer' && user.createdAt?.slice(0, 10) === today).length,
-    totalCustomers: users.filter(user => user.role === 'customer').length
+    totalCustomers: users.filter(user => user.role === 'customer').length,
+    monthlySalesTrend: trendMonths.map(month => month.sales),
+    monthlyLoginTrend: trendMonths.map(month => month.logins),
+    trendLabels: trendMonths.map(month => month.label)
   });
 });
 
@@ -610,6 +644,34 @@ register('get', '/admin/products', authenticate, requireAdmin, async (req, res) 
   const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 50));
   ok(res, { items: products.slice((page - 1) * limit, page * limit), pagination: { page, limit, total: products.length } });
 });
+
+router.post('/admin/uploads', authenticate, requireAdmin, (req, res, next) => {
+  imageUpload.array('images', 3)(req, res, error => {
+    if (error) return next(new HttpError(400, error.code === 'LIMIT_FILE_SIZE' ? 'حجم هر تصویر حداکثر ۳ مگابایت است' : 'حداکثر سه تصویر مجاز است', 'VALIDATION_ERROR'));
+    next();
+  });
+}, asyncHandler(async (req, res) => {
+  if (!req.files?.length) throw new HttpError(400, 'حداقل یک تصویر انتخاب کنید', 'VALIDATION_ERROR');
+  const saved = [];
+  try {
+    for (const file of req.files) {
+      const signature = file.buffer.subarray(0, 12);
+      let extension;
+      if (signature[0] === 0xff && signature[1] === 0xd8 && signature[2] === 0xff) extension = 'jpg';
+      else if (signature.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) extension = 'png';
+      else if (signature.subarray(0, 4).toString() === 'RIFF' && signature.subarray(8, 12).toString() === 'WEBP') extension = 'webp';
+      else throw new HttpError(400, 'فرمت تصویر باید JPEG، PNG یا WebP باشد', 'VALIDATION_ERROR');
+      const filename = `${randomUUID()}.${extension}`;
+      await mkdir(uploadsDirectory, { recursive: true });
+      await writeFile(path.join(uploadsDirectory, filename), file.buffer, { flag: 'wx' });
+      saved.push({ filename, url: `/uploads/${filename}` });
+    }
+    ok(res, saved.map(image => image.url), 'تصاویر بارگذاری شدند');
+  } catch (error) {
+    await Promise.all(saved.map(image => unlink(path.join(uploadsDirectory, image.filename))));
+    throw error;
+  }
+}));
 
 register('post', '/admin/products', authenticate, requireAdmin, async (req, res) => {
   const product = transactJson([productName, 'categories.json', 'brands.json'], documents => {

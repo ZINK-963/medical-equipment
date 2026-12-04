@@ -1,4 +1,3 @@
-import productImagePaths from './productImagePaths.json';
 
 const categorySource = [
   ['home', 'تجهیزات پزشکی خانگی', 'خانه و مراقبت'],
@@ -106,7 +105,7 @@ export const catalogProducts = productNames.flatMap(([name, categoryName], index
       stockStatus: (index + variant) % 9 === 0 ? 'unavailable' : 'available',
       minimumOrderQuantity: 1,
       maximumOrderQuantity: 20,
-      images: productImagePaths[index] ? [`${import.meta.env.BASE_URL}${productImagePaths[index]}`] : [],
+      images: [],
       imageAlt: `${name}، تصویر محصول پزشکی`,
       shortDescription: 'اطلاعات ساختگی برای نمایش رابط کاربری؛ مشخصات واقعی محصول نیست.',
       description: 'این محصول و تمام جزئیات آن صرفاً برای نمایش آزمایشی رابط ساخته شده‌اند و اطلاعات واقعی یا تأییدشده نیستند.',

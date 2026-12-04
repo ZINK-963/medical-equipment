@@ -63,6 +63,15 @@ const remoteApi = {
     json('PUT', { status, trackingCode })
   ),
   adminProducts: () => request('/admin/products'),
+  uploadProductImages: async files => {
+    const formData=new FormData();
+    files.forEach(file=>formData.append('images',file));
+    const response=await fetch(API+'/admin/uploads',{method:'POST',credentials:'include',body:formData});
+    let body;
+    try{body=await response.json()}catch{throw new Error('پاسخ بارگذاری تصویر قابل خواندن نیست')}
+    if(!response.ok||body.success===false)throw new Error(body.message||'بارگذاری تصویر ناموفق بود');
+    return body.data;
+  },
   createProduct: body => request('/admin/products', json('POST', body)),
   updateProduct: (id, body) => request('/admin/products/' + encodeURIComponent(id), json('PUT', body)),
   deleteProduct: id => request('/admin/products/' + encodeURIComponent(id), { method: 'DELETE' }),
