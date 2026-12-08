@@ -3,7 +3,7 @@ services:
     name: sina-tajhiz
     runtime: node
     plan: starter
-    buildCommand: npm ci && npm ci --prefix backend && npm ci --prefix frontend && npm run build --prefix frontend
+    buildCommand: npm ci && npm ci --prefix backend && npm ci --prefix frontend && VITE_BASE_PATH=/ VITE_ENABLE_BACKEND_API=true npm run build --prefix frontend
     startCommand: npm start
     autoDeploy: true
     healthCheckPath: /healthz
@@ -16,10 +16,10 @@ services:
         value: production
       - key: DATA_DIR
         value: /var/data
-      - key: FRONTEND_URL
-        value: https://sina-tajhiz.onrender.com
       - key: DEMO_CATALOG
-        value: true
+        value: false
+      - key: UPLOADS_DIR
+        value: /var/data/uploads
       - key: JWT_SECRET
         generateValue: true
       - key: ADMIN_PHONE

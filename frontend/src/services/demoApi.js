@@ -76,12 +76,15 @@ function listProducts(params = {}) {
     );
   }
   if (query.featured === 'true') items = items.filter(product => product.featured);
-  if (query.bestSeller === 'true') items = items.filter(product => product.bestSeller || Number(product.purchaseCount) > 0);
+  if (query.bestSeller === 'true') items = items.filter(product => product.bestSeller);
   if (query.onSale === 'true') items = items.filter(product => product.onSale);
   if (query.newArrival === 'true') items = items.filter(product => product.newArrival);
-  if (query.hasWarranty === 'true') items = items.filter(product => String(product.warranty||'').trim() && !/ثبت نشده|نامشخص/i.test(product.warranty));
   if (query.minRating) items = items.filter(product => Number(product.rating||0) >= Number(query.minRating));
   if (query.inStock === 'true') items = items.filter(product => product.stockQuantity > 0);
+  const minPrice=Number(query.minPrice);
+  if(String(query.minPrice??'').trim()&&Number.isFinite(minPrice))items=items.filter(product=>Number(product.price)>=minPrice);
+  const maxPrice=Number(query.maxPrice);
+  if(String(query.maxPrice??'').trim()&&Number.isFinite(maxPrice))items=items.filter(product=>Number(product.price)<=maxPrice);
 
   const sorters = {
     popular: (a, b) => Number(b.purchaseCount||0) - Number(a.purchaseCount||0) || a.price - b.price,
@@ -183,7 +186,7 @@ export const demoApi = {
   adminProducts: async () => ({ items: getProducts(), pagination: { page: 1, limit: 48, total: getProducts().length, pages: 1 } }),
   createProduct: async body => {
     if(!body?.name||!body?.sku||!body?.slug||!Number.isFinite(Number(body.price)))throw failure('نام، کد، نشانی و قیمت معتبر برای محصول الزامی است');
-    if((body.images||[]).length>3)throw failure('حداکثر سه تصویر برای هر محصول مجاز است');
+    if((body.images||[]).length>5)throw failure('حداکثر پنج تصویر برای هر محصول مجاز است');
     const products=readCustomProducts();
     if([...getProducts()].some(product=>product.sku===body.sku||product.slug===body.slug))throw failure('کد یا نشانی این محصول قبلاً ثبت شده است',409);
     const price=Number(body.price),originalPrice=Number(body.originalPrice||body.price);
@@ -195,8 +198,11 @@ export const demoApi = {
   updateProduct: async (id, body) => {
     const product=getProduct(id);
     if(!product)throw failure('محصول نمایشی پیدا نشد',404);
-    if((body.images||product.images||[]).length>3)throw failure('حداکثر سه تصویر برای هر محصول مجاز است');
-    const changes={...body,price:Number(body.price??product.price),originalPrice:Number(body.originalPrice??product.originalPrice??body.price??product.price),stockQuantity:Number(body.stockQuantity??product.stockQuantity)};
+    if((body.images||product.images||[]).length>5)throw failure('حداکثر پنج تصویر برای هر محصول مجاز است');
+    const price=Number(body.price??product.price),originalPrice=Number(body.originalPrice??product.originalPrice??body.price??product.price);
+    if(!Number.isFinite(price)||!Number.isFinite(originalPrice))throw failure('قیمت محصول معتبر نیست');
+    if(originalPrice<price)throw failure('قیمت اصلی نمی‌تواند کمتر از قیمت فروش باشد');
+    const changes={...body,price,originalPrice,discountPercentage:originalPrice>price?Math.round((1-price/originalPrice)*100):0,stockQuantity:Number(body.stockQuantity??product.stockQuantity)};
     if(readCustomProducts().some(item=>item.id===id)){
       saveCustomProducts(readCustomProducts().map(item=>item.id===id?{...item,...changes}:item));
       return {...product,...changes};

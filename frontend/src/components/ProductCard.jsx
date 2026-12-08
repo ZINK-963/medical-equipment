@@ -1,17 +1,17 @@
 import React,{useState} from 'react';
 import {Link} from 'react-router-dom';
-import {Heart,ArrowLeftRight,ShoppingCart,Check,Loader2} from 'lucide-react';
+import {Heart,Scale,ShoppingCart,Loader2} from 'lucide-react';
 import {useStore} from '../context/StoreContext';
 import ProductImage from './ProductImage';
+import {getDiscountPercentage} from '../utils/pricing';
 
 export default function ProductCard({product,showActions=true}){
   const {favorites,compare,toggleFavorite,toggleCompare,addToCart,notify}=useStore();
   const [adding,setAdding]=useState(false);
   const favorite=favorites.some(p=>p.id===product.id), comparing=compare.some(p=>p.id===product.id);
   const unavailable=product.stockQuantity===0;
-  const originalPrice=Number(product.originalPrice),currentPrice=Number(product.price);
-  const discount=originalPrice>currentPrice?Math.round((originalPrice-currentPrice)/originalPrice*100):0;
-  const badge=discount?'تخفیف':product.bestSeller?'پرفروش':product.newArrival?'جدید':product.onSale?'تخفیف':'';
+  const discount=getDiscountPercentage(product);
+  const badge=discount?`${discount.toLocaleString('fa-IR')}٪`:product.bestSeller?'پرفروش':product.newArrival?'جدید':'';
   const handleAddToCart=async()=>{
     setAdding(true);
     try{await addToCart(product)}
@@ -27,8 +27,8 @@ export default function ProductCard({product,showActions=true}){
     <div className="product-body">
       <h3><Link to={`/product/${product.slug}`}>{product.name}</Link></h3>
       <div className={`stock${unavailable?' is-unavailable':''}`}><span className={unavailable?'unavailable':''}>{unavailable?'ناموجود':'موجود در انبار'}</span></div>
-      <div className="price-row">{product.originalPrice>product.price&&<del>{product.originalPrice.toLocaleString('fa-IR')}</del>}<strong>{product.price.toLocaleString('fa-IR')} <small>تومان</small></strong></div>
-      {showActions&&<div className="card-actions"><button className="add-cart" disabled={unavailable||product.quoteOnly||adding} aria-busy={adding} onClick={handleAddToCart}>{adding?<Loader2 className="add-cart-spinner" size={18}/>:<ShoppingCart size={18}/>}<span>{adding?'در حال افزودن…':product.quoteOnly?'استعلام قیمت':'افزودن'}</span></button><button className={`compare-btn ${comparing?'active':''}`} onClick={()=>toggleCompare(product)} aria-pressed={comparing} aria-label={comparing?'حذف از مقایسه':'افزودن به مقایسه'} title={comparing?'حذف از مقایسه':'مقایسه'}><ArrowLeftRight size={18}/><span>مقایسه</span>{comparing&&<span className="compare-check"><Check size={11}/></span>}</button></div>}
+      <div className="price-row">{product.onSale&&product.originalPrice>product.price&&<del>{product.originalPrice.toLocaleString('fa-IR')}</del>}<strong>{product.price.toLocaleString('fa-IR')} <small>تومان</small></strong></div>
+      {showActions&&<div className="card-actions"><button className="add-cart" disabled={unavailable||product.quoteOnly||adding} aria-busy={adding} onClick={handleAddToCart}>{adding?<Loader2 className="add-cart-spinner" size={18}/>:<ShoppingCart size={18}/>}<span>{adding?'در حال افزودن…':product.quoteOnly?'استعلام قیمت':'افزودن'}</span></button><button className={`compare-btn compare-icon-btn ${comparing?'active':''}`} onClick={()=>toggleCompare(product)} aria-pressed={comparing} aria-label={comparing?'حذف از مقایسه':'افزودن به مقایسه'} title={comparing?'حذف از مقایسه':'مقایسه'}><Scale size={19}/></button></div>}
     </div>
   </article>
 }

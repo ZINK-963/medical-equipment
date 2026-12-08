@@ -10,6 +10,8 @@ if (isProduction && jwtSecret.length < 32) {
 export default {
   port: Number(process.env.PORT || 3001),
   jwtSecret,
-  frontendUrl: process.env.FRONTEND_URL || 'http://localhost:5173',
+  frontendUrl: process.env.FRONTEND_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:5173',
+  zarinpalMerchantId: process.env.ZARINPAL_MERCHANT_ID || '',
+  zarinpalCallbackUrl: process.env.ZARINPAL_CALLBACK_URL || '',
   isProduction
 };

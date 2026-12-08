@@ -17,6 +17,14 @@ test('combines category, multi-brand, stock, sale, and price filters before pagi
   assert.deepEqual(result.pagination,{page:1,limit:1,total:1,pages:1});
 });
 
+test('minimum-price filtering includes products at or above the selected value without an upper bound',()=>{
+  assert.deepEqual(queryProductCatalog(products,{minPrice:'1200',sort:'priceAsc'}).items.map(product=>product.id),['a','b']);
+});
+
+test('filters popular-product selections by the admin bestseller flag',()=>{
+  assert.deepEqual(queryProductCatalog(products,{bestSeller:'true'}).items.map(product=>product.id),['c','a']);
+});
+
 test('sorts by the catalog fields that the interface exposes',()=>{
   assert.deepEqual(queryProductCatalog(products,{sort:'popular'}).items.map(p=>p.id),['b','a','c']);
   assert.deepEqual(queryProductCatalog(products,{sort:'bestSeller'}).items.map(p=>p.id),['c','a','b']);

@@ -7,11 +7,13 @@ import { fileURLToPath } from 'node:url';
 import config from './config/index.js';
 import api from './routes/api.js';
 import { seedDatabase } from './services/seedService.js';
+import { createSitemapXml } from './services/sitemap.js';
+import { readJson } from './repositories/jsonRepository.js';
 
 await seedDatabase();
 
 const app=express();
-const uploadsDirectory=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../uploads');
+const uploadsDirectory=path.resolve(process.env.UPLOADS_DIR||path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../uploads'));
 const frontendDirectory=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../frontend/dist');
 app.set('trust proxy',1);
 app.use(helmet({crossOriginResourcePolicy:{policy:'cross-origin'}}));
@@ -36,9 +38,16 @@ app.use('/api',api);
 app.use('/uploads',express.static(uploadsDirectory));
 app.get('/healthz',(req,res)=>res.status(200).type('text/plain').send('ok'));
 
-app.get('/robots.txt',(req,res)=>res.type('text/plain').send('User-agent: *\nAllow: /\nSitemap: /sitemap.xml'));
-app.get('/sitemap.xml',async(req,res)=>{
-  res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${config.frontendUrl}/</loc></url></urlset>`);
+const publicOrigin=new URL(config.frontendUrl).origin;
+app.get('/robots.txt',(req,res)=>res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: ${publicOrigin}/sitemap.xml`));
+app.get('/sitemap.xml',async(req,res,next)=>{
+  try{
+    const [products,categories,brands]=await Promise.all([
+      readJson('products.json'),readJson('categories.json'),readJson('brands.json')
+    ]);
+    res.set('Cache-Control','public, max-age=300');
+    res.type('application/xml').send(createSitemapXml({origin:publicOrigin,products,categories,brands}));
+  }catch(error){next(error)}
 });
 app.use('/api',(req,res)=>res.status(404).json({success:false,message:'مسیر API پیدا نشد',code:'NOT_FOUND'}));
 if(config.isProduction){

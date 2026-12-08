@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,10 +12,13 @@ import { queryProductCatalog } from '../services/productCatalog.js';
 
 const router = Router();
 const uploadsDirectory = process.env.UPLOADS_DIR || fileURLToPath(new URL('../../uploads/', import.meta.url));
-const imageUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 3 * 1024 * 1024, files: 3 } });
+const imageUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 3 * 1024 * 1024, files: 5 } });
 const ok = (res, data, message = 'عملیات انجام شد') => res.json({ success: true, data, message });
 const productName = 'products.json';
 const orderStatuses = ['در انتظار پرداخت', 'در حال پردازش', 'ارسال شده', 'تحویل شده', 'لغو شده'];
+const zarinpalRequestUrl = 'https://payment.zarinpal.com/pg/v4/payment/request.json';
+const zarinpalVerifyUrl = 'https://payment.zarinpal.com/pg/v4/payment/verify.json';
+const zarinpalStartUrl = 'https://payment.zarinpal.com/pg/StartPay/';
 
 class HttpError extends Error {
   constructor(status, message, code = 'REQUEST_ERROR') {
@@ -48,6 +51,134 @@ function requirePhone(value) {
   const phone = normalizePhone(value);
   if (!/^09\d{9}$/.test(phone)) throw new HttpError(400, 'شماره موبایل معتبر نیست', 'VALIDATION_ERROR');
   return phone;
+}
+
+function getZarinpalCallbackUrl() {
+  if (!config.zarinpalMerchantId || !config.zarinpalCallbackUrl) {
+    throw new HttpError(503, 'درگاه پرداخت آنلاین پیکربندی نشده است', 'PAYMENT_NOT_CONFIGURED');
+  }
+  let callbackUrl;
+  try {
+    callbackUrl = new URL(config.zarinpalCallbackUrl);
+  } catch {
+    throw new HttpError(503, 'نشانی بازگشت درگاه پرداخت معتبر نیست', 'PAYMENT_NOT_CONFIGURED');
+  }
+  if ((config.isProduction && callbackUrl.protocol !== 'https:') ||
+    !callbackUrl.pathname.endsWith('/api/payments/zarinpal/callback')) {
+    throw new HttpError(503, 'نشانی بازگشت درگاه باید HTTPS و به مسیر callback زرین‌پال ختم شود', 'PAYMENT_NOT_CONFIGURED');
+  }
+  return callbackUrl;
+}
+
+function hashPaymentToken(token) {
+  return createHash('sha256').update(token).digest('hex');
+}
+
+function matchesPaymentToken(order, token) {
+  if (!/^[a-f0-9]{64}$/i.test(token || '') || !/^[a-f0-9]{64}$/i.test(order.payment?.returnTokenHash || '')) return false;
+  const expected = Buffer.from(order.payment.returnTokenHash, 'hex');
+  const actual = Buffer.from(hashPaymentToken(token), 'hex');
+  return timingSafeEqual(expected, actual);
+}
+
+function releaseOrderReservation(documents, order) {
+  if (order.stockReserved === false) return;
+  for (const line of order.items) {
+    const product = documents[productName].find(item => item.id === line.productId);
+    if (product) {
+      product.stockQuantity += line.quantity;
+      product.stockStatus = product.stockQuantity > 0 ? 'available' : 'unavailable';
+    }
+  }
+  order.stockReserved = false;
+}
+
+function restoreOrderCart(documents, order) {
+  if (documents['carts.json'].some(cart => cart.id === order.cartId)) return;
+  documents['carts.json'].push({
+    id: order.cartId,
+    userId: order.userId,
+    items: order.items.map(({ productId, quantity }) => ({ productId, quantity })),
+    updatedAt: new Date().toISOString()
+  });
+}
+
+function removeReservedItemsFromCart(documents, order) {
+  const cart = documents['carts.json'].find(item => item.id === order.cartId);
+  if (!cart) return;
+  for (const reserved of order.items) {
+    const item = cart.items.find(line => line.productId === reserved.productId);
+    if (!item) continue;
+    item.quantity -= reserved.quantity;
+    if (item.quantity <= 0) cart.items = cart.items.filter(line => line !== item);
+  }
+  if (!cart.items.length) {
+    documents['carts.json'] = documents['carts.json'].filter(item => item.id !== cart.id);
+  }
+}
+
+async function verifyZarinpalPayment(order) {
+  let verification;
+  try {
+    const response = await fetch(zarinpalVerifyUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        merchant_id: config.zarinpalMerchantId,
+        amount: order.total,
+        currency: 'IRT',
+        authority: order.payment.authority
+      }),
+      signal: AbortSignal.timeout(10000)
+    });
+    verification = { response, body: await response.json() };
+  } catch (error) {
+    console.error('Zarinpal payment verification failed:', error);
+    return 'pending';
+  }
+
+  const { response, body } = verification;
+  const data = body.data;
+  if (response.ok && [100, 101].includes(data?.code) &&
+    Number(data.amount) === order.total && String(data.ref_id ?? '').trim()) {
+    return transactJson(['carts.json', 'orders.json'], documents => {
+      const current = documents['orders.json'].find(item => item.id === order.id);
+      if (!current) throw new HttpError(404, 'سفارش پیدا نشد', 'NOT_FOUND');
+      if (current.payment.status === 'paid') return { result: 'paid' };
+      if (current.payment.status !== 'pending' || current.payment.authority !== order.payment.authority ||
+        current.total !== order.total) {
+        throw new HttpError(409, 'وضعیت پرداخت سفارش تغییر کرده است', 'PAYMENT_STATE_CONFLICT');
+      }
+      current.payment.status = 'paid';
+      current.payment.reference = String(data.ref_id);
+      current.payment.paidAt = new Date().toISOString();
+      current.status = 'در حال پردازش';
+      current.timeline.push({ status: 'پرداخت زرین‌پال با موفقیت تأیید شد', date: current.payment.paidAt });
+      removeReservedItemsFromCart(documents, current);
+      return {
+        result: current.payment.status,
+        documents: { 'carts.json': documents['carts.json'], 'orders.json': documents['orders.json'] }
+      };
+    });
+  }
+
+  if (response.ok && Number.isInteger(data?.code) && ![100, 101].includes(data.code)) {
+    return transactJson(['carts.json', productName, 'orders.json'], documents => {
+      const current = documents['orders.json'].find(item => item.id === order.id);
+      if (current && current.payment.status === 'pending') {
+        releaseOrderReservation(documents, current);
+        restoreOrderCart(documents, current);
+        current.status = 'لغو شده';
+        current.payment.status = 'failed';
+        current.timeline.push({ status: 'درگاه پرداخت را تأیید نکرد؛ موجودی آزاد شد', date: new Date().toISOString() });
+      }
+      return {
+        result: current?.payment.status || 'pending',
+        documents: { 'carts.json': documents['carts.json'], [productName]: documents[productName], 'orders.json': documents['orders.json'] }
+      };
+    });
+  }
+  return 'pending';
 }
 
 function requireNumber(value, label, { minimum = 0, maximum = Number.MAX_SAFE_INTEGER } = {}) {
@@ -102,7 +233,7 @@ function productInput(body, existing = {}, categories = [], brands = []) {
   const brand = brands.find(item => item.id === brandId);
   const images = body.images ?? existing.images ?? [];
   const specifications = body.specifications ?? existing.specifications ?? {};
-  if (!Array.isArray(images) || images.length > 3 || images.some(image => typeof image !== 'string' || image.length > 300)) {
+  if (!Array.isArray(images) || images.length > 5 || images.some(image => typeof image !== 'string' || image.length > 300)) {
     throw new HttpError(400, 'فهرست تصاویر معتبر نیست', 'VALIDATION_ERROR');
   }
   if (!specifications || typeof specifications !== 'object' || Array.isArray(specifications)) {
@@ -347,6 +478,7 @@ register('put', '/cart/:cartId', async (req, res) => {
 });
 
 register('post', '/checkout', optionalAuthenticate, async (req, res) => {
+  const callbackBase = getZarinpalCallbackUrl();
   const customer = {
     fullName: requireText(req.body?.customer?.fullName, 'نام تحویل‌گیرنده', 120),
     mobile: requirePhone(req.body?.customer?.mobile),
@@ -363,8 +495,9 @@ register('post', '/checkout', optionalAuthenticate, async (req, res) => {
   const now = new Date();
   const orderId = `ORD-${randomUUID()}`;
   const number = `ST-${randomBytes(5).toString('hex').toUpperCase()}`;
+  const returnToken = randomBytes(32).toString('hex');
   const result = transactJson(
-    ['carts.json', productName, 'orders.json', 'checkout-requests.json'],
+    ['carts.json', productName, 'settings.json', 'orders.json', 'checkout-requests.json'],
     documents => {
       const recentCutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
       documents['checkout-requests.json'] = documents['checkout-requests.json']
@@ -376,19 +509,26 @@ register('post', '/checkout', optionalAuthenticate, async (req, res) => {
           normalizePhone(previousOrder.customer?.mobile) !== customer.mobile) {
           throw new HttpError(409, 'شناسه ثبت سفارش قبلاً استفاده شده است', 'IDEMPOTENCY_CONFLICT');
         }
-        documents['carts.json'] = documents['carts.json'].filter(item => item.id !== cartId);
+        if (previousOrder.payment?.status !== 'pending' || !previousOrder.payment.redirectUrl) {
+          throw new HttpError(409, 'این تلاش پرداخت دیگر فعال نیست؛ دوباره ثبت سفارش کنید', 'PAYMENT_ATTEMPT_CLOSED');
+        }
         return {
           result: {
             id: previousOrder.id, number: previousOrder.number, total: previousOrder.total,
-            status: previousOrder.status, payment: previousOrder.payment, createdAt: previousOrder.createdAt
-          },
-          documents: { 'carts.json': documents['carts.json'] }
+            status: previousOrder.status,
+            payment: {
+              method: previousOrder.payment.method,
+              status: previousOrder.payment.status,
+              reference: previousOrder.payment.reference,
+              redirectUrl: previousOrder.payment.redirectUrl
+            },
+            createdAt: previousOrder.createdAt
+          }
         };
       }
-      const carts = documents['carts.json'];
-      const cart = carts.find(item => item.id === cartId);
-      if (!cart?.items?.length) throw new HttpError(400, 'سبد خرید خالی است', 'EMPTY_CART');
 
+      const cart = documents['carts.json'].find(item => item.id === cartId);
+      if (!cart?.items?.length) throw new HttpError(400, 'سبد خرید خالی است', 'EMPTY_CART');
       let subtotal = 0;
       const items = cart.items.map(line => {
         const product = documents[productName].find(item => item.id === line.productId && item.published);
@@ -403,36 +543,36 @@ register('post', '/checkout', optionalAuthenticate, async (req, res) => {
       const settings = documents['settings.json']?.[0] || {};
       const freeShippingThreshold = Number.isFinite(Number(settings.freeShippingThreshold)) ? Number(settings.freeShippingThreshold) : 3000000;
       const shippingFee = Number.isFinite(Number(settings.shippingFee)) ? Number(settings.shippingFee) : 150000;
-      const shipping = subtotal >= freeShippingThreshold
-        ? 0
-        : shippingFee;
+      const shipping = subtotal >= freeShippingThreshold ? 0 : shippingFee;
       const order = {
         id: orderId,
         number,
         userId,
+        cartId,
         customer,
         items,
         subtotal,
         shipping,
         total: subtotal + shipping,
-        payment: { method: 'unconfigured', status: 'not_configured', reference: '' },
+        payment: {
+          method: 'zarinpal', status: 'initiating', reference: '',
+          returnTokenHash: hashPaymentToken(returnToken)
+        },
         status: 'در انتظار پرداخت',
         stockReserved: true,
-        timeline: [{ status: 'سفارش ثبت شد؛ پرداخت آنلاین هنوز فعال نیست', date: now.toISOString() }],
+        timeline: [{ status: 'سفارش ثبت شد؛ در انتظار انتقال به درگاه زرین‌پال', date: now.toISOString() }],
         createdAt: now.toISOString()
       };
       documents['orders.json'].unshift(order);
-      documents['carts.json'] = carts.filter(item => item.id !== cartId);
       documents['checkout-requests.json'].push({
         key: idempotencyKey, orderId: order.id, cartId, userId, createdAt: now.toISOString()
       });
       return {
         result: {
-          id: order.id, number: order.number, total: order.total,
-          status: order.status, payment: order.payment, createdAt: order.createdAt
+          id: order.id, number: order.number, total: order.total, status: order.status,
+          payment: order.payment, createdAt: order.createdAt
         },
         documents: {
-          'carts.json': documents['carts.json'],
           [productName]: documents[productName],
           'orders.json': documents['orders.json'],
           'checkout-requests.json': documents['checkout-requests.json']
@@ -440,7 +580,128 @@ register('post', '/checkout', optionalAuthenticate, async (req, res) => {
       };
     }
   );
-  ok(res, result, 'سفارش ثبت شد؛ پرداخت آنلاین در این فروشگاه فعال نیست');
+  if (result.payment.status === 'pending') {
+    ok(res, result, 'ادامه به درگاه پرداخت');
+    return;
+  }
+
+  const callbackUrl = new URL(callbackBase);
+  callbackUrl.searchParams.set('orderId', result.id);
+  callbackUrl.searchParams.set('token', returnToken);
+  let gatewayResponse;
+  try {
+    const response = await fetch(zarinpalRequestUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        merchant_id: config.zarinpalMerchantId,
+        amount: result.total,
+        currency: 'IRT',
+        description: `پرداخت سفارش ${result.number}`,
+        callback_url: callbackUrl.toString(),
+        metadata: { mobile: customer.mobile }
+      }),
+      signal: AbortSignal.timeout(10000)
+    });
+    gatewayResponse = await response.json();
+    if (!response.ok || gatewayResponse.data?.code !== 100 ||
+      typeof gatewayResponse.data?.authority !== 'string' || !gatewayResponse.data.authority) {
+      throw new Error('Zarinpal payment request was rejected');
+    }
+  } catch (error) {
+    console.error('Zarinpal payment request failed:', error);
+    transactJson(['carts.json', productName, 'orders.json'], documents => {
+      const order = documents['orders.json'].find(item => item.id === result.id);
+      if (!order || order.payment.status !== 'initiating') return { result: null };
+      releaseOrderReservation(documents, order);
+      restoreOrderCart(documents, order);
+      order.status = 'لغو شده';
+      order.payment.status = 'failed';
+      order.timeline.push({ status: 'درخواست درگاه ناموفق بود؛ موجودی آزاد شد', date: new Date().toISOString() });
+      return { result: null, documents: { 'carts.json': documents['carts.json'], [productName]: documents[productName], 'orders.json': documents['orders.json'] } };
+    });
+    throw new HttpError(502, 'اتصال به درگاه پرداخت ناموفق بود؛ دوباره تلاش کنید', 'PAYMENT_REQUEST_FAILED');
+  }
+
+  const authority = gatewayResponse.data.authority;
+  const payment = transactJson(['orders.json'], documents => {
+    const order = documents['orders.json'].find(item => item.id === result.id);
+    if (!order || order.payment.status !== 'initiating') {
+      throw new HttpError(409, 'وضعیت سفارش هنگام آغاز پرداخت تغییر کرد', 'PAYMENT_STATE_CONFLICT');
+    }
+    order.payment.status = 'pending';
+    order.payment.authority = authority;
+    order.payment.redirectUrl = `${zarinpalStartUrl}${encodeURIComponent(authority)}`;
+    return { result: order.payment, documents: { 'orders.json': documents['orders.json'] } };
+  });
+  ok(res, {
+    ...result,
+    payment: {
+      method: payment.method,
+      status: payment.status,
+      reference: payment.reference,
+      redirectUrl: payment.redirectUrl
+    }
+  }, 'انتقال به درگاه زرین‌پال');
+});
+
+register('get', '/payments/zarinpal/callback', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.set('Referrer-Policy', 'no-referrer');
+  const orderId = String(req.query.orderId || '');
+  const token = String(req.query.token || '');
+  const authority = String(req.query.Authority || '');
+  const orders = await readJson('orders.json');
+  const order = orders.find(item => item.id === orderId);
+  if (!order || !matchesPaymentToken(order, token) ||
+    (order.payment.status !== 'paid' && order.payment.authority !== authority)) {
+    throw new HttpError(404, 'درخواست بازگشت پرداخت معتبر نیست', 'PAYMENT_CALLBACK_INVALID');
+  }
+
+  const outcome = order.payment.status;
+  if (outcome !== 'paid') await verifyZarinpalPayment(order);
+
+  const resultUrl = new URL('payment-result', config.frontendUrl.endsWith('/') ? config.frontendUrl : `${config.frontendUrl}/`);
+  resultUrl.searchParams.set('orderId', orderId);
+  resultUrl.hash = new URLSearchParams({ token }).toString();
+  res.redirect(303, resultUrl.toString());
+});
+
+register('get', '/payments/zarinpal/status', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.set('Referrer-Policy', 'no-referrer');
+  const orderId = String(req.query.orderId || '');
+  const token = String(req.query.token || '');
+  const order = (await readJson('orders.json')).find(item => item.id === orderId);
+  if (!order || !matchesPaymentToken(order, token)) {
+    throw new HttpError(404, 'وضعیت پرداخت پیدا نشد', 'NOT_FOUND');
+  }
+  ok(res, {
+    id: order.id,
+    number: order.number,
+    total: order.total,
+    status: order.status,
+    paymentStatus: order.payment.status
+  });
+});
+
+register('post', '/payments/zarinpal/verify', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const orderId = requireText(req.body?.orderId, 'شناسه سفارش', 100);
+  const token = requireText(req.body?.token, 'شناسه پیگیری پرداخت', 64);
+  const order = (await readJson('orders.json')).find(item => item.id === orderId);
+  if (!order || !matchesPaymentToken(order, token)) {
+    throw new HttpError(404, 'وضعیت پرداخت پیدا نشد', 'NOT_FOUND');
+  }
+  if (order.payment.status === 'pending') await verifyZarinpalPayment(order);
+  const latestOrder = (await readJson('orders.json')).find(item => item.id === orderId);
+  ok(res, {
+    id: latestOrder.id,
+    number: latestOrder.number,
+    total: latestOrder.total,
+    status: latestOrder.status,
+    paymentStatus: latestOrder.payment.status
+  });
 });
 
 register('post', '/orders/track/:id', async (req, res) => {
@@ -607,6 +868,9 @@ register('put', '/admin/orders/:id/status', authenticate, requireAdmin, async (r
     if (current.status !== status && !transitions[current.status] && !['در حال پردازش', 'ارسال شده', 'لغو شده'].includes(status)) {
       throw new HttpError(409, 'تغییر وضعیت انتخاب‌شده مجاز نیست', 'INVALID_TRANSITION');
     }
+    if (status === 'لغو شده' && current.status !== status && current.payment?.status === 'paid') {
+      throw new HttpError(409, 'لغو سفارش پرداخت‌شده تا زمان ثبت بازپرداخت مجاز نیست', 'REFUND_REQUIRED');
+    }
     if (status === 'لغو شده' && current.status !== 'لغو شده' && current.stockReserved !== false) {
       for (const line of current.items) {
         const product = documents[productName].find(item => item.id === line.productId);
@@ -646,8 +910,8 @@ register('get', '/admin/products', authenticate, requireAdmin, async (req, res) 
 });
 
 router.post('/admin/uploads', authenticate, requireAdmin, (req, res, next) => {
-  imageUpload.array('images', 3)(req, res, error => {
-    if (error) return next(new HttpError(400, error.code === 'LIMIT_FILE_SIZE' ? 'حجم هر تصویر حداکثر ۳ مگابایت است' : 'حداکثر سه تصویر مجاز است', 'VALIDATION_ERROR'));
+  imageUpload.array('images', 5)(req, res, error => {
+    if (error) return next(new HttpError(400, error.code === 'LIMIT_FILE_SIZE' ? 'حجم هر تصویر حداکثر ۳ مگابایت است' : 'حداکثر پنج تصویر مجاز است', 'VALIDATION_ERROR'));
     next();
   });
 }, asyncHandler(async (req, res) => {

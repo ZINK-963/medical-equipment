@@ -1,18 +1,18 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {Link,useLocation,useNavigate} from 'react-router-dom';
-import {Search,User,Heart,ShoppingCart,Grid3X3,X,ChevronDown,ArrowLeft,PackageCheck,Trash2,Minus,Plus,Headphones,ShieldCheck,Truck,Stethoscope,HeartPulse,Pill,Syringe,Activity,Play,MapPin,GitCompareArrows,Info,Phone,PhoneCall,Instagram,Home as HomeIcon,Mail} from 'lucide-react';
+import {Search,User,ShoppingCart,Grid3X3,X,ChevronDown,PackageCheck,Phone,PhoneCall,MessageCircle} from 'lucide-react';
 import {api} from '../services/api';
 import {useStore} from '../context/StoreContext';
 import ProductImage from './ProductImage';
 import useAnimatedPresence from './useAnimatedPresence';
-
-const logoSrc = `${import.meta.env.BASE_URL}images/sina-med-logo.png`;
+import {getPublicContact} from '../utils/contactInfo';
+import {categorySubcategories} from '../data/categoryNavigation';
 
 export function Header(){
-  const [categories,setCategories]=useState([]),[brands,setBrands]=useState([]),[navError,setNavError]=useState(''),[query,setQuery]=useState(''),[suggestions,setSuggestions]=useState(null),[searchError,setSearchError]=useState(''),[mega,setMega]=useState(false),[navOpen,setNavOpen]=useState(false),[account,setAccount]=useState(false),[scrolled,setScrolled]=useState(false);
-  const navigate=useNavigate(),{pathname}=useLocation(),{cart,favorites,user,signOut}=useStore();
-  const searchRef=useRef(null),megaTimer=useRef(null);
-  useEffect(()=>{let active=true;Promise.all([api.categories(),api.brands()]).then(([c,b])=>{if(active){setCategories(c);setBrands(b);setNavError('')}}).catch(error=>{if(active)setNavError(error.message)});return()=>{active=false}},[]);
+  const [categories,setCategories]=useState([]),[navError,setNavError]=useState(''),[query,setQuery]=useState(''),[suggestions,setSuggestions]=useState(null),[searchError,setSearchError]=useState(''),[account,setAccount]=useState(false),[scrolled,setScrolled]=useState(false),[openNavCategory,setOpenNavCategory]=useState('');
+  const navigate=useNavigate(),{pathname}=useLocation(),{cart,user,signOut,favorites,compare}=useStore();
+  const searchRef=useRef(null),categoryNavRef=useRef(null);
+  useEffect(()=>{let active=true;api.categories().then(result=>{if(active){setCategories(result);setNavError('')}}).catch(error=>{if(active)setNavError(error.message)});return()=>{active=false}},[]);
   useEffect(()=>{
     const update=()=>setScrolled(window.scrollY>24);
     update();
@@ -20,9 +20,14 @@ export function Header(){
     return ()=>window.removeEventListener('scroll',update);
   },[]);
   useEffect(()=>{
-    const close=e=>{if(e.key==='Escape'){setMega(false);setNavOpen(false);setAccount(false);setSuggestions(null);setSearchError('')}};
+    const close=e=>{if(e.key==='Escape'){setAccount(false);setSuggestions(null);setSearchError('');setOpenNavCategory('')}};
     document.addEventListener('keydown',close);
     return ()=>document.removeEventListener('keydown',close);
+  },[]);
+  useEffect(()=>{
+    const close=e=>{if(categoryNavRef.current&&!categoryNavRef.current.contains(e.target))setOpenNavCategory('')};
+    document.addEventListener('pointerdown',close);
+    return ()=>document.removeEventListener('pointerdown',close);
   },[]);
   useEffect(()=>{
     const close=e=>{if(searchRef.current&&!searchRef.current.contains(e.target)){setSuggestions(null);setSearchError('')}};
@@ -39,81 +44,94 @@ export function Header(){
     return ()=>clearTimeout(timer);
   },[query]);
   const submit=e=>{e.preventDefault();if(query.trim()){navigate(`/search?q=${encodeURIComponent(query.trim())}`);setSuggestions(null);setSearchError('')}};
-  const openMega=()=>{
-    clearTimeout(megaTimer.current);
-    setAccount(false);setSuggestions(null);setSearchError('');
-    setNavOpen(true);setMega(true);
-  };
-  const closeMega=()=>{
-    clearTimeout(megaTimer.current);
-    megaTimer.current=setTimeout(()=>{setNavOpen(false);setMega(false)},140);
-  };
-  useEffect(()=>()=>clearTimeout(megaTimer.current),[]);
   const cartItems=cart.items||[];
-  const navExpanded=Boolean(navOpen||mega);
+  const userPanelPath=['/account','/login','/register','/orders','/favorites','/compare','/lists'].includes(pathname)||pathname.startsWith('/account/');
   const suggestionsOpen=Boolean(suggestions||searchError);
-  const [megaMounted,megaClosing]=useAnimatedPresence(navExpanded);
   const [accountMounted,accountClosing]=useAnimatedPresence(account,200);
   const [suggestionsMounted,suggestionsClosing]=useAnimatedPresence(suggestionsOpen,180);
-  const expanded=Boolean(navExpanded||account||suggestionsOpen);
+  const expanded=Boolean(account||suggestionsOpen);
   return <>
-    <header className={`header island-header site-header${expanded?' is-expanded':''}${scrolled?' is-scrolled':''}`} onMouseLeave={closeMega} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))closeMega()}}>
+    <header className={`header island-header site-header${expanded?' is-expanded':''}${scrolled?' is-scrolled':''}`} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))setAccount(false)}}>
       <div className="header-main">
-        <Link to="/" className="brand site-brand"><img src={logoSrc} alt="نشان تجهیزات پزشکی سینا"/><span><strong>تجهیزات پزشکی سینا</strong></span></Link>
+        <Link to="/" className="brand site-brand" aria-label="سینا"><span className="brand-wordmark">سینا</span></Link>
         <nav className="main-navigation" aria-label="ناوبری اصلی">
-          <Link className={pathname==='/'?'active':''} to="/">خانه</Link>
-          <Link className={pathname==='/about'?'active':''} to="/about">درباره ما</Link>
-          <Link className={pathname==='/faq'?'active':''} to="/faq">خدمات</Link>
-          <button className={`nav-category${navExpanded?' active':''}`} aria-expanded={navExpanded} aria-controls="category-mega-menu" onMouseEnter={openMega} onMouseLeave={closeMega} onFocus={openMega} onClick={openMega}>تجهیزات پزشکی<ChevronDown size={15}/></button>
+          <Link className={pathname==='/'?'active':''} aria-current={pathname==='/'?'page':undefined} to="/">خانه</Link>
+          <Link className={pathname==='/about'?'active':''} aria-current={pathname==='/about'?'page':undefined} to="/about">درباره ما</Link>
+          <Link className={pathname==='/faq'?'active':''} aria-current={pathname==='/faq'?'page':undefined} to="/faq">خدمات</Link>
+          <Link className={`contact-navigation-link${pathname==='/contact'?' active':''}`} aria-current={pathname==='/contact'?'page':undefined} to="/contact">تماس با ما</Link>
         </nav>
-        <form className="search" onSubmit={submit} ref={searchRef} role="search">
-          <Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} aria-label="جست‌وجوی محصولات" aria-autocomplete="list" aria-expanded={Boolean(suggestions||searchError)} aria-controls="search-suggestions" onFocus={()=>{setSearchError('');setMega(false);setNavOpen(false);setAccount(false)}} placeholder="جستجو در سایت..."/>
+        <form className={`search${pathname==='/search'?' is-active':''}`} onSubmit={submit} ref={searchRef} role="search" aria-current={pathname==='/search'?'page':undefined}>
+          <Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} aria-label="جست‌وجوی محصولات" aria-autocomplete="list" aria-expanded={Boolean(suggestions||searchError)} aria-controls="search-suggestions" onFocus={()=>{setSearchError('');setAccount(false)}} placeholder="جستجو در سایت..."/>
           {query&&<button type="button" className="search-clear" onClick={()=>{setQuery('');setSuggestions(null);setSearchError('');searchRef.current?.querySelector('input')?.focus()}} aria-label="پاک کردن جست‌وجو"><X size={15}/></button>}
           <button type="submit" aria-label="جست‌وجو"><Search size={17}/></button>
           {suggestionsMounted&&<div className={`suggestions${suggestionsClosing?' is-closing':''}`} id="search-suggestions" aria-live="polite"><div className="suggestion-title">نتیجه‌های جست‌وجو</div>{searchError?<div className="no-suggestion" role="alert">{searchError}</div>:suggestions? suggestions.products.length===0&&suggestions.categories.length===0&&suggestions.brands.length===0?<div className="no-suggestion">نتیجه‌ای برای «{query}» پیدا نشد</div>:<>{suggestions.products.map(p=><Link key={p.id} to={`/product/${p.slug}`} onClick={()=>{setSuggestions(null);setSearchError('')}}><ProductImage product={p}/><span><small>محصول</small>{p.name}</span><b>{p.price.toLocaleString('fa-IR')} <small>تومان</small></b></Link>)}{suggestions.categories.map(c=><Link key={c.id} to={`/category/${c.slug}`} onClick={()=>setSuggestions(null)}><PackageCheck size={18}/><span>{c.name}</span><small>دسته‌بندی</small></Link>)}{suggestions.brands.map(b=><Link key={b.id} to={`/brand/${b.slug}`} onClick={()=>setSuggestions(null)}><PackageCheck size={18}/><span>{b.name}</span><small>برند</small></Link>)}</>:null}</div>}
         </form>
         <nav className="header-actions" aria-label="دسترسی سریع">
-          <Link to="/contact" className="header-contact-action" aria-label="ارتباط با ما"><PhoneCall/></Link>
-          <div className={`account-menu-wrap${user?' has-user':''}`}><button onClick={()=>{setMega(false);setNavOpen(false);setSuggestions(null);setSearchError('');setAccount(v=>!v)}} aria-expanded={account} aria-controls="account-menu" aria-label={user?.name||'ورود به حساب کاربری'}><User/><span>{user?.name||'ورود'}</span></button>{accountMounted&&<div className={`account-menu${accountClosing?' is-closing':''}`} id="account-menu"><strong>{user?.name||'حساب کاربری'}</strong>{user?<><Link to="/account" onClick={()=>setAccount(false)}>داشبورد حساب</Link><Link to="/track" onClick={()=>setAccount(false)}>پیگیری سفارش</Link><button type="button" onClick={async()=>{setAccount(false);await signOut();navigate('/login')}}>خروج از حساب</button></>:<><Link to="/login" state={{showRouteTransition:true}} onClick={()=>setAccount(false)}>ورود با کد یک‌بارمصرف</Link><Link to="/track" onClick={()=>setAccount(false)}>پیگیری سفارش</Link></>}</div>}</div>
-          <Link to="/favorites" className="favorites-action" aria-label={`علاقه‌مندی‌ها، ${favorites.length} کالا`}><Heart/>{favorites.length>0&&<b>{favorites.length}</b>}</Link>
-          <button className="cart-action" onClick={()=>{setAccount(false);setMega(false);setNavOpen(false);navigate('/cart')}} aria-label={`سبد خرید، ${cartItems.length} کالا`}><ShoppingCart/>{cartItems.length>0&&<b>{cartItems.length}</b>}</button>
+          <Link to="/search" className="mobile-search-action" aria-label="جست‌وجوی محصولات" aria-current={pathname==='/search'?'page':undefined}><Search aria-hidden="true"/></Link>
+          <div className={`account-menu-wrap${user?' has-user':''}${userPanelPath?' is-route-active':''}`}><button onClick={()=>{setSuggestions(null);setSearchError('');setAccount(v=>!v)}} aria-current={userPanelPath?'page':undefined} aria-expanded={account} aria-controls="account-menu" aria-label={user?.name||'ورود به حساب کاربری'}><User/><span>{user?.name||'ورود'}</span></button>{accountMounted&&<div className={`account-menu${accountClosing?' is-closing':''}`} id="account-menu"><strong>{user?.name||'حساب کاربری'}</strong>{user&&<Link to="/account" onClick={()=>setAccount(false)}>داشبورد حساب</Link>}<Link to="/favorites" onClick={()=>setAccount(false)}>علاقه‌مندی‌ها ({favorites.length.toLocaleString('fa-IR')})</Link><Link to="/compare" onClick={()=>setAccount(false)}>لیست مقایسه‌ها ({compare.length.toLocaleString('fa-IR')})</Link>{user?<><Link to="/track" onClick={()=>setAccount(false)}>پیگیری سفارش</Link><button type="button" onClick={async()=>{setAccount(false);await signOut();navigate('/login')}}>خروج از حساب</button></>:<><Link to="/login" state={{showRouteTransition:true}} onClick={()=>setAccount(false)}>ورود با کد یک‌بارمصرف</Link><Link to="/track" onClick={()=>setAccount(false)}>پیگیری سفارش</Link></>}</div>}</div>
+          <button className={`cart-action${pathname==='/cart'||pathname==='/checkout'?' active':''}`} aria-current={pathname==='/cart'||pathname==='/checkout'?'page':undefined} onClick={()=>{setAccount(false);navigate('/cart')}} aria-label={`سبد خرید، ${cartItems.length} کالا`}><ShoppingCart/>{cartItems.length>0&&<b>{cartItems.length}</b>}</button>
         </nav>
       </div>
-      {megaMounted&&<div className={`nav-shell${megaClosing?' is-closing':''}`}><div className="nav-wrap"><section className={`mega-menu${megaClosing?' is-closing':''}`} id="category-mega-menu" aria-label="دسته‌بندی‌ها و دسترسی سریع" onMouseEnter={()=>clearTimeout(megaTimer.current)} onMouseLeave={closeMega}>
-        <header className="mega-menu-head"><div><span className="mega-label">راهنمای فروشگاه</span><strong>دنبال چه چیزی هستید؟</strong></div><div><Link to="/products" onClick={()=>{setMega(false);setNavOpen(false)}}>همهٔ محصولات <ArrowLeft size={14}/></Link></div></header>
-        <div className="mega-menu-body">
-          <div className="mega-categories"><span className="mega-label">دسته‌بندی‌ها</span>{navError&&<span className="form-error" role="alert">بارگذاری دسته‌بندی‌ها ناموفق بود: {navError}</span>}{categories.slice(0,10).map((c,i)=><Link key={c.id} to={`/category/${c.slug}`} onClick={()=>{setMega(false);setNavOpen(false)}}><i>{['⌂','◉','✚','♢','♿','⚕','⌬','☻','◌','＋'][i]}</i><span><strong>{c.name}</strong><small>{c.shortName||c.description}</small></span><ArrowLeft size={15}/></Link>)}</div>
-          <aside className="mega-feature"><span className="mega-label">دسترسی سریع</span><Link to="/finder" onClick={()=>{setMega(false);setNavOpen(false)}}><b>دستیار هوشمند AI</b><small>گزینه‌های متناسب را بر اساس دسته و بودجه پیدا کنید</small><em>شروع دستیار ←</em></Link><div className="mega-quick-links"><Link to="/offers" onClick={()=>{setMega(false);setNavOpen(false)}}>پیشنهادهای ویژه</Link><Link to="/track" onClick={()=>{setMega(false);setNavOpen(false)}}>پیگیری سفارش</Link><Link to="/quote" onClick={()=>{setMega(false);setNavOpen(false)}}>استعلام قیمت</Link></div><div className="mega-brands"><span>برندهای فروشگاه</span>{brands.slice(0,4).map(b=><Link key={b.id} to={`/brand/${b.slug}`} onClick={()=>{setMega(false);setNavOpen(false)}}>{b.name}</Link>)}</div></aside>
-        </div>
-      </section></div></div>}
+      <nav className="category-navigation" aria-label="دسته‌بندی محصولات" ref={categoryNavRef}>
+        {navError&&<span className="category-navigation-error" role="alert">دسته‌بندی‌ها بارگذاری نشدند</span>}
+        {categories.filter(category=>category.visible!==false).map(category=>{
+          const subcategories=categorySubcategories[category.slug]||[];
+          const isOpen=openNavCategory===category.id;
+          return <div key={category.id} className={`category-nav-item${isOpen?' is-open':''}`} onMouseEnter={()=>setOpenNavCategory(category.id)} onMouseLeave={()=>setOpenNavCategory('')} onFocusCapture={event=>{if(!event.target.closest('.category-nav-toggle'))setOpenNavCategory(category.id)}} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))setOpenNavCategory('')}}>
+            <Link className={pathname===`/category/${category.slug}`?'active':''} aria-current={pathname===`/category/${category.slug}`?'page':undefined} to={`/category/${category.slug}`} onClick={()=>setOpenNavCategory('')}>{category.name}</Link>
+            {subcategories.length>0&&<button type="button" className="category-nav-toggle" aria-label={`نمایش زیرگروه‌های ${category.name}`} aria-expanded={isOpen} onClick={()=>setOpenNavCategory(category.id)}><ChevronDown aria-hidden="true" size={14}/></button>}
+            {subcategories.length>0&&<div className="category-nav-dropdown" aria-label={`زیرگروه‌های ${category.name}`}>
+              <div className="category-nav-dropdown-heading"><strong>{category.name}</strong><Link to={`/category/${category.slug}`} onClick={()=>setOpenNavCategory('')}>مشاهده همه</Link></div>
+              <div className="category-nav-dropdown-links">{subcategories.map(item=><Link key={item} to={`/search?q=${encodeURIComponent(item)}`} onClick={()=>setOpenNavCategory('')}>{item}</Link>)}</div>
+            </div>}
+          </div>;
+        })}
+        <Link className={`mobile-contact-navigation${pathname==='/contact'?' active':''}`} aria-current={pathname==='/contact'?'page':undefined} to="/contact">تماس با ما</Link>
+      </nav>
     </header>
   </>
 }
 
 export function Footer(){
-  return <footer className="site-footer"><div className="container footer-grid"><div><Link to="/" className="brand site-brand footer-brand"><img src={logoSrc} alt="نشان تجهیزات پزشکی سینا"/><span><strong>تجهیزات پزشکی سینا</strong></span></Link><p>محصولات پزشکی را جست‌وجو کنید، مشخصات ثبت‌شده را بررسی کنید و در صورت نیاز با فروشگاه در ارتباط باشید.</p><div className="footer-contact-bubbles"><a href="tel:09911749536" aria-label="تماس با شماره ۰۹۹۱۱۷۴۹۵۳۶"><PhoneCall/><span>۰۹۹۱۱۷۴۹۵۳۶</span></a><a href="tel:09916407642" aria-label="تماس با شماره ۰۹۹۱۶۴۰۷۶۴۲"><PhoneCall/><span>۰۹۹۱۶۴۰۷۶۴۲</span></a><a href="mailto:mohammad.tahadabiri9536@gmail.com" aria-label="ارسال ایمیل"><Mail/><span>ایمیل</span></a><a href="https://www.instagram.com/" target="_blank" rel="noreferrer" aria-label="صفحه اینستاگرام"><Instagram/><span>اینستاگرام</span></a></div></div><div><strong>خدمات مشتریان</strong><Link to="/shipping">روش‌های ارسال</Link><Link to="/returns">رویه بازگشت</Link><Link to="/warranty">گارانتی</Link><Link to="/faq">پرسش‌های متداول</Link></div><div><strong>دسترسی سریع</strong><Link to="/finder">انتخاب هوشمند</Link><Link to="/quote">درخواست استعلام</Link><Link to="/track">پیگیری سفارش</Link><Link to="/account">حساب کاربری</Link></div><div><strong>درباره فروشگاه</strong><Link to="/about">درباره ما</Link><Link to="/contact">تماس با ما</Link><Link to="/blog">مجله سلامت</Link></div></div><div className="container copyright"><span>تمام حقوق محفوظ است.</span><span>نسخهٔ نمایشی فرانت‌اند</span></div></footer>
+  const [settings,setSettings]=useState(null),[contactError,setContactError]=useState('');
+  useEffect(()=>{
+    let active=true;
+    api.settings().then(value=>{if(active){setSettings(value);setContactError('')}}).catch(error=>{
+      if(active)setContactError(`اطلاعات تماس بارگذاری نشد: ${error.message}`);
+    });
+    return()=>{active=false};
+  },[]);
+  const contact=getPublicContact(settings);
+  const hasContact=Boolean(contact.phone||contact.whatsappUrl||contact.address);
+  return <><footer className="site-footer"><div className="container footer-grid"><div><Link to="/" className="brand site-brand footer-brand" aria-label="سینا"><span className="brand-wordmark">سینا</span></Link><p>محصولات پزشکی را جست‌وجو کنید، مشخصات ثبت‌شده را بررسی کنید و در صورت نیاز با فروشگاه در ارتباط باشید.</p><div className="footer-contact-bubbles">{contact.phone&&<a href={contact.phoneHref} aria-label={`تماس با شماره ${contact.phone}`}><PhoneCall/><span>{contact.phone}</span></a>}{contact.whatsappUrl&&<a href={contact.whatsappUrl} target="_blank" rel="noreferrer" aria-label="گفت‌وگو در واتساپ"><MessageCircle/><span>واتساپ</span></a>}{!hasContact&&<Link to="/quote">ثبت درخواست استعلام</Link>}</div>{contactError&&<small role="alert">{contactError}</small>}</div><div><strong>خدمات مشتریان</strong><Link to="/shipping">روش‌های ارسال</Link><Link to="/returns">رویه بازگشت</Link><Link to="/warranty">گارانتی</Link><Link to="/faq">پرسش‌های متداول</Link></div><div><strong>دسترسی سریع</strong><Link to="/finder">انتخاب هوشمند</Link><Link to="/quote">درخواست استعلام</Link><Link to="/track">پیگیری سفارش</Link><Link to="/account">حساب کاربری</Link></div><div><strong>درباره فروشگاه</strong><Link to="/about">درباره ما</Link><Link to="/contact">تماس با ما</Link><Link to="/blog">مجله سلامت</Link></div></div><div className="container copyright"><span>تمام حقوق محفوظ است.</span><span>فروشگاه اینترنتی تجهیزات پزشکی سینا</span></div></footer>{(contact.phone||contact.whatsappUrl)&&<div className="floating-contact" aria-label="راه‌های ارتباطی سریع">{contact.phone&&<a className="floating-contact-phone" href={contact.phoneHref} aria-label="تماس تلفنی"><PhoneCall aria-hidden="true"/></a>}{contact.whatsappUrl&&<a className="floating-contact-whatsapp" href={contact.whatsappUrl} target="_blank" rel="noreferrer" aria-label="گفت‌وگو در واتساپ"><span><MessageCircle aria-hidden="true"/><Phone size={13} aria-hidden="true"/></span></a>}</div>}</>
 }
 
 export function BottomNav(){
-  const [moreOpen,setMoreOpen]=useState(false);
-  const {pathname}=useLocation(),{cart,favorites}=useStore();
-  const [moreMounted,moreClosing]=useAnimatedPresence(moreOpen);
-  const panelRef=useRef(null),moreButtonRef=useRef(null),touchStart=useRef(null);
-  const cartCount=(cart.items||[]).reduce((total,item)=>total+(Number(item.quantity)||0),0);
-  const moreRoutes=['/contact','/terms','/warranty','/shipping','/returns','/compare','/about','/faq','/products','/offers','/finder','/quote'];
-  const active=pathname==='/'?'home':pathname.startsWith('/search')?'search':pathname.startsWith('/favorites')?'favorites':pathname==='/cart'||pathname==='/checkout'?'cart':moreRoutes.includes(pathname)||pathname.startsWith('/category/')||pathname.startsWith('/brand/')||pathname.startsWith('/product/')?'more':'';
-  const closeMore=()=>{
-    setMoreOpen(false);
-    moreButtonRef.current?.focus();
+  const [categoryOpen,setCategoryOpen]=useState(false),[categories,setCategories]=useState([]),[categoriesLoaded,setCategoriesLoaded]=useState(false),[categoryError,setCategoryError]=useState('');
+  const {pathname}=useLocation();
+  const [categoryMounted,categoryClosing]=useAnimatedPresence(categoryOpen);
+  const panelRef=useRef(null),categoryButtonRef=useRef(null);
+  const closeCategories=()=>{
+    setCategoryOpen(false);
+    categoryButtonRef.current?.focus();
   };
   useEffect(()=>{
-    if(!moreOpen||!moreMounted)return undefined;
+    let active=true;
+    api.categories().then(result=>{
+      if(active){setCategories(result.filter(category=>category.visible!==false));setCategoriesLoaded(true);setCategoryError('')}
+    }).catch(error=>{
+      if(active){setCategoriesLoaded(true);setCategoryError(error.message)}
+    });
+    return()=>{active=false};
+  },[]);
+  useEffect(()=>{
+    if(!categoryOpen||!categoryMounted)return undefined;
     const panel=panelRef.current;
-    panel?.querySelector('a')?.focus();
+    panel?.querySelector('a,button,summary')?.focus();
     const handleKeyDown=event=>{
-      if(event.key==='Escape'){event.preventDefault();closeMore();return}
+      if(event.key==='Escape'){event.preventDefault();closeCategories();return}
       if(event.key!=='Tab'||!panel)return;
-      const focusable=[...panel.querySelectorAll('a[href],button:not([disabled])')];
+      const focusable=[...panel.querySelectorAll('a[href],button:not([disabled]),summary')];
       if(!focusable.length)return;
       const first=focusable[0],last=focusable[focusable.length-1];
       if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
@@ -121,38 +139,29 @@ export function BottomNav(){
     };
     document.addEventListener('keydown',handleKeyDown);
     return ()=>document.removeEventListener('keydown',handleKeyDown);
-  },[moreOpen,moreMounted]);
-  const panelLinks=[
-    {label:'ارتباط با ما',to:'/contact',Icon:Phone},
-    {label:'شرایط و ضمانت‌ها',to:'/warranty',Icon:ShieldCheck},
-    {label:'آدرس خرید حضوری',to:'/contact',Icon:MapPin},
-    {label:'مقایسه محصولات',to:'/compare',Icon:GitCompareArrows},
-    {label:'همه محصولات',to:'/products',Icon:PackageCheck},
-    {label:'درباره ما',to:'/about',Icon:Info},
-    {label:'خدمات',to:'/faq',Icon:Stethoscope}
-  ];
-  const handleTouchStart=event=>{touchStart.current=event.touches[0]?.clientY??null};
-  const handleTouchEnd=event=>{
-    const end=event.changedTouches[0]?.clientY;
-    if(touchStart.current!==null&&end!==undefined&&end-touchStart.current>45)closeMore();
-    touchStart.current=null;
-  };
+  },[categoryOpen,categoryMounted]);
+  const isCategoryRoute=pathname.startsWith('/category/')||pathname==='/products';
   return <>
-    {moreMounted&&<>
-      <button className={`more-panel-backdrop${moreClosing?' is-closing':''}`} onClick={closeMore} aria-label="بستن پنل بیشتر"/>
-      <section className={`more-panel${moreClosing?' is-closing':''}`} id="more-navigation-panel" ref={panelRef} role="dialog" aria-modal={moreOpen||undefined} aria-labelledby="more-panel-title" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
-        <div className="more-panel-heading"><div><span>دسترسی سریع</span><h2 id="more-panel-title">بیشتر از فروشگاه</h2></div><button type="button" className="more-panel-close" onClick={closeMore} aria-label="بستن پنل"><X/></button></div>
-        <div className="more-panel-links">{panelLinks.map(({label,to,Icon})=><Link key={label} to={to} onClick={closeMore}><span><Icon aria-hidden="true"/></span><strong>{label}</strong><ArrowLeft aria-hidden="true"/></Link>)}</div>
+    {categoryMounted&&<>
+      <button className={`category-panel-backdrop${categoryClosing?' is-closing':''}`} onClick={closeCategories} aria-label="بستن فهرست دسته‌بندی‌ها"/>
+      <section className={`category-panel${categoryClosing?' is-closing':''}`} id="product-category-panel" ref={panelRef} role="dialog" aria-modal={categoryOpen||undefined} aria-labelledby="category-panel-title">
+        <div className="category-panel-heading"><div><span>فروشگاه سینا</span><h2 id="category-panel-title">دسته‌بندی محصولات</h2></div><button type="button" onClick={closeCategories} aria-label="بستن پنل"><X aria-hidden="true"/></button></div>
+        {categoryError?<p className="category-panel-error" role="alert">دسته‌بندی‌ها بارگذاری نشدند: {categoryError}</p>:categories.length>0?<nav className="category-panel-links" aria-label="دسته‌بندی محصولات">{categories.map(category=>{
+          const subcategories=categorySubcategories[category.slug]||[];
+          return <details key={category.id} className="category-panel-group">
+            <summary><span>{category.name}</span><ChevronDown aria-hidden="true" size={16}/></summary>
+            <div className="category-panel-group-links">
+              <Link to={`/category/${category.slug}`} className={pathname===`/category/${category.slug}`?'active':''} aria-current={pathname===`/category/${category.slug}`?'page':undefined} onClick={()=>setCategoryOpen(false)}>همهٔ {category.name}</Link>
+              {subcategories.map(item=><Link key={item} to={`/search?q=${encodeURIComponent(item)}`} onClick={()=>setCategoryOpen(false)}>{item}</Link>)}
+            </div>
+          </details>;
+        })}</nav>:<p className="category-panel-empty" role="status">{categoriesLoaded?'دسته‌بندی‌ای برای نمایش وجود ندارد':'در حال بارگذاری دسته‌بندی‌ها…'}</p>}
       </section>
     </>}
-    <nav className="bottom-nav" aria-label="ناوبری اصلی" data-active={moreOpen?'more':active}>
-      <button ref={moreButtonRef} className="bottom-nav-item" type="button" aria-expanded={moreOpen} aria-controls="more-navigation-panel" onClick={()=>setMoreOpen(value=>!value)}>
-        <span className="nav-icon"><Grid3X3 aria-hidden="true"/></span><small>بیشتر</small>
+    <nav className="bottom-nav category-bottom-nav" aria-label="دسته‌بندی محصولات">
+      <button ref={categoryButtonRef} className={`bottom-nav-item category-nav-trigger${isCategoryRoute?' is-route-active':''}`} type="button" aria-expanded={categoryOpen} aria-controls="product-category-panel" onClick={()=>setCategoryOpen(value=>!value)}>
+        <span className="nav-icon"><Grid3X3 aria-hidden="true"/></span><small>دسته‌بندی محصولات</small><ChevronDown className="category-nav-chevron" aria-hidden="true"/>
       </button>
-      <Link to="/search" className="bottom-nav-item" aria-current={active==='search'?'page':undefined} onClick={()=>setMoreOpen(false)}><span className="nav-icon"><Search aria-hidden="true"/></span><small>جستجو</small></Link>
-      <Link to="/favorites" className="bottom-nav-item" aria-current={active==='favorites'?'page':undefined} onClick={()=>setMoreOpen(false)}><span className="nav-icon"><Heart aria-hidden="true"/></span><small>علاقه‌مندی</small>{favorites.length>0&&<b className="nav-badge">{favorites.length>99?'99+':favorites.length.toLocaleString('fa-IR')}</b>}</Link>
-      <Link to="/cart" className="bottom-nav-item" aria-current={active==='cart'?'page':undefined} onClick={()=>setMoreOpen(false)}><span className="nav-icon"><ShoppingCart aria-hidden="true"/></span><small>سبد خرید</small>{cartCount>0&&<b className="nav-badge">{cartCount>99?'99+':cartCount.toLocaleString('fa-IR')}</b>}</Link>
-      <Link to="/" className="bottom-nav-item" aria-current={active==='home'?'page':undefined} onClick={()=>setMoreOpen(false)}><span className="nav-icon"><HomeIcon aria-hidden="true"/></span><small>خانه</small></Link>
     </nav>
   </>;
 }

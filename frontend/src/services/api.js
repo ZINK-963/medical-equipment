@@ -47,6 +47,13 @@ const remoteApi = {
     items: items.map(({ productId, quantity }) => ({ productId, quantity }))
   })),
   checkout: body => request('/checkout', json('POST', body)),
+  zarinpalPaymentStatus: (orderId, token) => request(
+    '/payments/zarinpal/status?' + new URLSearchParams({ orderId, token })
+  ),
+  retryZarinpalPayment: (orderId, token) => request(
+    '/payments/zarinpal/verify',
+    json('POST', { orderId, token })
+  ),
   track: (id, phone) => request('/orders/track/' + encodeURIComponent(id), json('POST', { phone })),
   quote: body => request('/quotes', json('POST', body)),
   accountOrders: () => request('/account/orders'),

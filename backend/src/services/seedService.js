@@ -132,7 +132,7 @@ export async function seedDatabase() {
   await seedIfEmpty('quote-requests.json', []);
   await seedIfEmpty('notifications.json', []);
   await seedIfEmpty('settings.json', [{
-    id:'store', name:'سینا تجهیز', currency:'تومان', phone:'021-00000000', address:'تهران',
+    id:'store', name:'سینا تجهیز', currency:'تومان', phone:'', address:'',
     freeShippingThreshold:3000000, shippingFee:150000
   }]);
   await seedIfEmpty('activity-logs.json', []);
