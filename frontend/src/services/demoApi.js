@@ -6,7 +6,16 @@ let favoriteIds = [];
 let lists = [...demoLists];
 const productOverrideKey = 'sina-demo-product-overrides';
 const customProductsKey = 'sina-demo-admin-products';
+const demoSettingsKey = 'sina-demo-store-settings';
 let demoOrderState = [...demoOrders];
+const demoProductsByPopularity = catalogProducts
+  .filter(product=>product.published!==false)
+  .slice()
+  .sort((a,b)=>(Number(b.purchaseCount)||0)-(Number(a.purchaseCount)||0)||String(a.id).localeCompare(String(b.id)));
+const defaultAmazingOfferCount = Math.ceil(demoProductsByPopularity.length*0.1);
+const defaultAmazingOfferProductIds = Array.from({length:defaultAmazingOfferCount},(_,index)=>
+  demoProductsByPopularity[Math.floor((index+0.5)*demoProductsByPopularity.length/defaultAmazingOfferCount)]?.id
+).filter(Boolean);
 
 function readCustomProducts(){
   try{
@@ -39,8 +48,29 @@ const settings = {
   name: 'تجهیزات پزشکی سینا',
   phone: 'اطلاعات نمایشی',
   shippingFee: 0,
-  freeShippingThreshold: 0
+  freeShippingThreshold: 0,
+  amazingOfferProductIds: defaultAmazingOfferProductIds
 };
+
+function getSettings(){
+  try{
+    const stored=localStorage.getItem(demoSettingsKey);
+    const values=stored?JSON.parse(stored):{};
+    if(!values||typeof values!=='object'||Array.isArray(values))throw new Error('تنظیمات ذخیره‌شده معتبر نیست');
+    return {...settings,...values};
+  }catch(error){throw failure(`خواندن تنظیمات فروشگاه ممکن نشد: ${error.message}`)}
+}
+
+function saveSettings(values){
+  try{localStorage.setItem(demoSettingsKey,JSON.stringify(values))}
+  catch{throw failure('ذخیره تنظیمات در مرورگر ممکن نشد؛ فضای ذخیره‌سازی را بررسی کنید')}
+}
+
+function setAmazingOfferProduct(productId,selected){
+  const current=getSettings(),ids=new Set(current.amazingOfferProductIds||[]);
+  if(selected)ids.add(productId);else ids.delete(productId);
+  saveSettings({...current,amazingOfferProductIds:[...ids]});
+}
 
 function failure(message, status = 400) {
   return Object.assign(new Error(message), { status, code: 'DEMO_ONLY' });
@@ -59,6 +89,10 @@ function getProduct(productId) {
 function listProducts(params = {}) {
   const query = normalizeParams(params);
   let items = getProducts().filter(product=>product.published!==false);
+  if (query.ids) {
+    const ids = new Set(query.ids.split(',').map(value=>value.trim()).filter(Boolean));
+    items = items.filter(product=>ids.has(product.id));
+  }
   if (query.category) items = items.filter(product =>
     product.categoryId === query.category || product.slug.startsWith(`${query.category}-`)
   );
@@ -101,7 +135,14 @@ function listProducts(params = {}) {
   const limit = Math.max(1, Math.min(Number(query.limit) || 12, 48));
   const pages = Math.max(1, Math.ceil(total / limit));
   const page = Math.max(1, Math.min(Number(query.page) || 1, pages));
-  return { items: items.slice((page - 1) * limit, page * limit), pagination: { page, limit, total, pages } };
+  const amazingOfferProductIds = new Set(getSettings().amazingOfferProductIds || []);
+  return {
+    items: items.slice((page - 1) * limit, page * limit).map(product=>({
+      ...product,
+      isAmazingOffer:amazingOfferProductIds.has(product.id)
+    })),
+    pagination: { page, limit, total, pages }
+  };
 }
 
 function getCart(id) {
@@ -131,13 +172,13 @@ export const demoApi = {
   product: async id => {
     const product = getProduct(id);
     if (!product) throw failure('محصول نمایشی پیدا نشد', 404);
-    return product;
+    return {...product,isAmazingOffer:(getSettings().amazingOfferProductIds||[]).includes(product.id)};
   },
   compareProducts: async ids => ids.map(getProduct).filter(Boolean),
   categories: async () => demoCategories,
   brands: async () => demoBrands,
   banners: async () => [],
-  settings: async () => ({ ...settings }),
+  settings: async () => getSettings(),
   suggestions: async query => {
     const search = String(query || '').toLocaleLowerCase();
     return {
@@ -183,7 +224,13 @@ export const demoApi = {
     demoOrderState=demoOrderState.map(order=>order.id===id?{...order,status}:order);
     return demoOrderState.find(order=>order.id===id)||null;
   },
-  adminProducts: async () => ({ items: getProducts(), pagination: { page: 1, limit: 48, total: getProducts().length, pages: 1 } }),
+  adminProducts: async params => {
+    const query=normalizeParams(params);
+    const items=getProducts();
+    if(!params)return {items,pagination:{page:1,limit:48,total:items.length,pages:Math.max(1,Math.ceil(items.length/48))}};
+    const limit=Math.max(1,Number(query.limit)||48),page=Math.max(1,Number(query.page)||1);
+    return {items:items.slice((page-1)*limit,page*limit),pagination:{page,limit,total:items.length,pages:Math.max(1,Math.ceil(items.length/limit))}};
+  },
   createProduct: async body => {
     if(!body?.name||!body?.sku||!body?.slug||!Number.isFinite(Number(body.price)))throw failure('نام، کد، نشانی و قیمت معتبر برای محصول الزامی است');
     if((body.images||[]).length>5)throw failure('حداکثر پنج تصویر برای هر محصول مجاز است');
@@ -193,6 +240,7 @@ export const demoApi = {
     if(originalPrice<price)throw failure('قیمت اصلی نمی‌تواند کمتر از قیمت فروش باشد');
     const product={...body,id:`demo-product-${Date.now()}`,price,originalPrice,discountPercentage:originalPrice>price?Math.round((1-price/originalPrice)*100):0,stockQuantity:Number(body.stockQuantity||0),images:body.images||[],adminManagedImages:true,published:body.published!==false,demoData:true,createdAt:new Date().toISOString()};
     saveCustomProducts([product,...products]);
+    setAmazingOfferProduct(product.id,Boolean(body.isAmazingOffer));
     return product;
   },
   updateProduct: async (id, body) => {
@@ -205,12 +253,14 @@ export const demoApi = {
     const changes={...body,price,originalPrice,discountPercentage:originalPrice>price?Math.round((1-price/originalPrice)*100):0,stockQuantity:Number(body.stockQuantity??product.stockQuantity)};
     if(readCustomProducts().some(item=>item.id===id)){
       saveCustomProducts(readCustomProducts().map(item=>item.id===id?{...item,...changes}:item));
+      if(body.isAmazingOffer!==undefined)setAmazingOfferProduct(id,Boolean(body.isAmazingOffer));
       return {...product,...changes};
     }
     const currentOverrides=readProductOverrides();
     const overrides={...currentOverrides,[product.id]:{...(currentOverrides[product.id]||{}),...changes}};
     try{localStorage.setItem(productOverrideKey,JSON.stringify(overrides))}
     catch{throw failure('ذخیره تنظیم نمایشی در این مرورگر ممکن نشد')}
+    if(body.isAmazingOffer!==undefined)setAmazingOfferProduct(id,Boolean(body.isAmazingOffer));
     return {...product,...changes};
   },
   deleteProduct: async id => {
@@ -232,7 +282,12 @@ export const demoApi = {
   deleteBrand: async () => { throw failure('مدیریت برندها در نسخهٔ نمایشی فقط‌خواندنی است.'); },
   adminQuotes: async () => demoQuotes,
   updateQuoteStatus: async () => ({ success: true }),
-  updateSettings: async () => { throw failure('تنظیمات در نسخهٔ نمایشی فقط‌خواندنی است.'); },
+  updateSettings: async body => {
+    if(!Array.isArray(body?.amazingOfferProductIds)||body.amazingOfferProductIds.some(id=>typeof id!=='string'||!id.trim()))throw failure('فهرست محصولات پیشنهاد شگفت‌انگیز معتبر نیست');
+    const updated={...getSettings(),...body,amazingOfferProductIds:[...new Set(body.amazingOfferProductIds.map(id=>id.trim()))]};
+    saveSettings(updated);
+    return updated;
+  },
   adminUsers: async () => [
     {...demoCustomer,active:true,createdAt:new Date().toISOString()},
     {id:demoAdmin.id,name:demoAdmin.name,phone:demoAdmin.phone,role:demoAdmin.role,active:true,createdAt:new Date().toISOString()}

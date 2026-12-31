@@ -69,7 +69,7 @@ const remoteApi = {
     '/admin/orders/' + encodeURIComponent(id) + '/status',
     json('PUT', { status, trackingCode })
   ),
-  adminProducts: () => request('/admin/products'),
+  adminProducts: (params = {}) => request('/admin/products?' + new URLSearchParams(params)),
   uploadProductImages: async files => {
     const formData=new FormData();
     files.forEach(file=>formData.append('images',file));

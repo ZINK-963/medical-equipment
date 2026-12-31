@@ -10,9 +10,9 @@
 .site-header .header-actions>button,
 .site-header .header-actions>a,
 .site-header .header-actions .account-menu-wrap>button {
-  border-color: rgba(130, 105, 226, .2);
-  background: linear-gradient(145deg, rgba(255,255,255,.82), rgba(238,233,255,.64));
-  color: #6247c4;
+  border-color: rgba(44,155,90,.2);
+  background: linear-gradient(145deg, rgba(255,255,255,.82), rgba(242,246,244,.64));
+  color: #30975b;
   transition: transform .24s cubic-bezier(.2,.8,.25,1), color .2s ease, background .24s ease, border-color .2s ease, box-shadow .24s ease;
 }
 
@@ -22,10 +22,10 @@
 .site-header .header-actions>.active,
 .site-header .header-actions .account-menu-wrap.is-route-active>button {
   transform: translateY(-2px);
-  border-color: rgba(112, 80, 222, .48);
-  background: linear-gradient(135deg, #7858e6, #6952d2);
+  border-color: rgba(44,155,90,.48);
+  background: linear-gradient(135deg, #2c9b5a, #2c9b5a);
   color: #fff;
-  box-shadow: 0 8px 19px rgba(104, 72, 197, .25), inset 0 1px 0 rgba(255,255,255,.32);
+  box-shadow: 0 8px 19px rgba(48,151,91,.25), inset 0 1px 0 rgba(255,255,255,.32);
 }
 
 .site-header .main-navigation>a,
@@ -35,28 +35,28 @@
 
 .site-header .main-navigation>a.active,
 .site-header .main-navigation>.nav-category.active {
-  background: linear-gradient(135deg, #7858e6, #6952d2);
+  background: linear-gradient(135deg, #2c9b5a, #2c9b5a);
   color: #fff;
-  box-shadow: 0 7px 17px rgba(104, 72, 197, .2);
+  box-shadow: 0 7px 17px rgba(48,151,91,.2);
 }
 
 .site-header .search.is-active {
-  border-color: rgba(112, 80, 222, .48);
-  background: rgba(245, 241, 255, .9);
-  box-shadow: 0 0 0 3px rgba(112, 80, 222, .09), inset 0 1px 5px rgba(88, 91, 161, .06);
+  border-color: rgba(44,155,90,.48);
+  background: rgba(247,249,248,.9);
+  box-shadow: 0 0 0 3px rgba(44,155,90,.09), inset 0 1px 5px rgba(70,129,95,.06);
 }
 
 .more-panel-links>a.active,
 .more-panel-links>a[aria-current="page"] {
-  border-color: rgba(112, 80, 222, .28);
-  background: linear-gradient(120deg, rgba(121,87,232,.12), rgba(104,72,213,.08));
-  color: #6045bd;
-  box-shadow: inset 0 0 0 1px rgba(112, 80, 222, .08);
+  border-color: rgba(44,155,90,.28);
+  background: linear-gradient(120deg, rgba(44,155,90,.12), rgba(44,155,90,.08));
+  color: #34935c;
+  box-shadow: inset 0 0 0 1px rgba(44,155,90,.08);
 }
 
 .more-panel-links>a.active>span,
 .more-panel-links>a[aria-current="page"]>span {
-  background: linear-gradient(135deg, #7957e8, #6848d5);
+  background: linear-gradient(135deg, #2c9b5a, #2c9b5a);
   color: #fff;
 }
 
@@ -98,7 +98,7 @@ a.secondary:hover,
 .admin-page button:hover {
   transform: translateY(-2px);
   filter: saturate(1.08);
-  box-shadow: 0 9px 22px rgba(92, 67, 176, .16);
+  box-shadow: 0 9px 22px rgba(55,144,92,.16);
 }
 
 button:not(:disabled):active,
@@ -118,9 +118,9 @@ button.primary,
 .product-info .add-cart,
 .cart-summary .primary {
   border: 1px solid rgba(255,255,255,.28);
-  background: linear-gradient(125deg, #7957e8 0%, #6848d5 55%, #5945c4 100%);
+  background: linear-gradient(125deg, #2c9b5a 0%, #2c9b5a 55%, #30975b 100%);
   color: #fff;
-  box-shadow: 0 8px 18px rgba(95, 75, 190, .22), inset 0 1px 0 rgba(255,255,255,.26);
+  box-shadow: 0 8px 18px rgba(53,146,92,.22), inset 0 1px 0 rgba(255,255,255,.26);
 }
 
 .primary:hover,
@@ -129,8 +129,8 @@ button.primary:hover,
 .product-info .add-cart:not(:disabled):hover,
 .cart-summary .primary:not(:disabled):hover {
   border-color: rgba(255,255,255,.48);
-  background: linear-gradient(125deg, #8968f1 0%, #7257df 55%, #6551d2 100%);
-  box-shadow: 0 12px 25px rgba(95, 75, 190, .3), inset 0 1px 0 rgba(255,255,255,.34);
+  background: linear-gradient(125deg, #67c18c 0%, #2c9b5a 55%, #2c9b5a 100%);
+  box-shadow: 0 12px 25px rgba(53,146,92,.3), inset 0 1px 0 rgba(255,255,255,.34);
 }
 
 .product-card .card-actions {
@@ -140,16 +140,16 @@ button.primary:hover,
 .product-card .compare-icon-btn {
   width: 44px;
   padding: 0;
-  border-color: rgba(112, 87, 205, .25);
+  border-color: rgba(46,153,90,.25);
   border-radius: 14px;
-  background: linear-gradient(145deg, rgba(255,255,255,.9), rgba(239,234,255,.76));
-  color: #6848c6;
+  background: linear-gradient(145deg, rgba(255,255,255,.9), rgba(243,246,244,.76));
+  color: #2f985b;
 }
 
 .product-card .compare-icon-btn:hover,
 .product-card .compare-icon-btn.active {
-  border-color: rgba(112, 80, 222, .5);
-  background: linear-gradient(135deg, #7957e8, #6848d5);
+  border-color: rgba(44,155,90,.5);
+  background: linear-gradient(135deg, #2c9b5a, #2c9b5a);
   color: #fff;
 }
 
@@ -165,9 +165,9 @@ button.primary:hover,
 }
 
 .detail-actions .product-compare-action.is-comparing {
-  border-color: rgba(112, 80, 222, .36);
-  background: rgba(120, 91, 218, .12);
-  color: #6548c5;
+  border-color: rgba(44,155,90,.36);
+  background: rgba(44,155,90,.12);
+  color: #30975b;
 }
 
 .qty {
@@ -178,11 +178,11 @@ button.primary:hover,
   justify-content: center;
   gap: 5px;
   padding: 4px;
-  border: 1px solid rgba(119, 96, 198, .22);
+  border: 1px solid rgba(52,146,92,.22);
   border-radius: 15px;
-  background: linear-gradient(145deg, rgba(255,255,255,.88), rgba(241,237,255,.72));
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.86), 0 6px 15px rgba(55, 42, 105, .055);
-  color: #332b59;
+  background: linear-gradient(145deg, rgba(255,255,255,.88), rgba(245,247,246,.72));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.86), 0 6px 15px rgba(42,105,68,.055);
+  color: #2b593e;
 }
 
 .qty>button {
@@ -192,19 +192,19 @@ button.primary:hover,
   place-items: center;
   flex: 0 0 32px;
   padding: 0;
-  border: 1px solid rgba(117, 91, 207, .18);
+  border: 1px solid rgba(45,154,90,.18);
   border-radius: 10px;
-  background: linear-gradient(145deg, #fff, #f1edff);
-  color: #694bc7;
+  background: linear-gradient(145deg, #fff, #f5f7f6);
+  color: #2f985b;
   cursor: pointer;
   transition: transform .2s cubic-bezier(.2,.8,.25,1), color .2s ease, background .2s ease, box-shadow .2s ease;
 }
 
 .qty>button:not(:disabled):hover {
   transform: translateY(-1px) scale(1.06);
-  background: linear-gradient(135deg, #7957e8, #6848d5);
+  background: linear-gradient(135deg, #2c9b5a, #2c9b5a);
   color: #fff;
-  box-shadow: 0 5px 12px rgba(104, 72, 197, .2);
+  box-shadow: 0 5px 12px rgba(48,151,91,.2);
 }
 
 .qty>button:disabled {
@@ -229,18 +229,18 @@ button.primary:hover,
 .cart-item {
   position: relative;
   overflow: hidden;
-  border-color: rgba(119, 96, 198, .18);
-  background: linear-gradient(125deg, rgba(255,255,255,.84), rgba(247,244,255,.72));
+  border-color: rgba(52,146,92,.18);
+  background: linear-gradient(125deg, rgba(255,255,255,.84), rgba(244,255,250,.72));
   -webkit-backdrop-filter: blur(16px) saturate(135%);
   backdrop-filter: blur(16px) saturate(135%);
-  box-shadow: 0 12px 30px rgba(55, 42, 105, .075), inset 0 1px 0 rgba(255,255,255,.86);
+  box-shadow: 0 12px 30px rgba(42,105,68,.075), inset 0 1px 0 rgba(255,255,255,.86);
   transition: transform .24s ease, border-color .24s ease, box-shadow .24s ease;
 }
 
 .cart-item:hover {
   transform: translateY(-2px);
-  border-color: rgba(119, 96, 198, .32);
-  box-shadow: 0 16px 36px rgba(55, 42, 105, .11), inset 0 1px 0 rgba(255,255,255,.9);
+  border-color: rgba(52,146,92,.32);
+  box-shadow: 0 16px 36px rgba(42,105,68,.11), inset 0 1px 0 rgba(255,255,255,.9);
 }
 
 .cart-item>.product-artwork,
@@ -248,9 +248,9 @@ button.primary:hover,
   width: 84px;
   height: 84px;
   min-height: 0;
-  border: 1px solid rgba(119, 96, 198, .18);
+  border: 1px solid rgba(52,146,92,.18);
   border-radius: 14px;
-  box-shadow: 0 7px 17px rgba(55, 42, 105, .08);
+  box-shadow: 0 7px 17px rgba(42,105,68,.08);
 }
 
 .cart-item-info>a {
@@ -260,7 +260,7 @@ button.primary:hover,
 }
 
 .cart-item>strong {
-  color: #6247c4;
+  color: #30975b;
   font-variant-numeric: tabular-nums;
 }
 
@@ -293,9 +293,9 @@ button.primary:hover,
   gap: 11px;
   margin: 0 0 18px;
   padding: 14px;
-  border: 1px solid rgba(119, 96, 198, .18);
+  border: 1px solid rgba(52,146,92,.18);
   border-radius: 15px;
-  background: linear-gradient(125deg, rgba(255,255,255,.82), rgba(242,238,255,.72));
+  background: linear-gradient(125deg, rgba(255,255,255,.82), rgba(245,248,246,.72));
   box-shadow: inset 0 1px 0 rgba(255,255,255,.9);
 }
 
@@ -304,10 +304,10 @@ button.primary:hover,
   height: 38px;
   display: grid;
   place-items: center;
-  border: 1px solid rgba(119, 96, 198, .16);
+  border: 1px solid rgba(52,146,92,.16);
   border-radius: 12px;
-  background: #f0ebff;
-  color: #6848c6;
+  background: #f3f7f5;
+  color: #2f985b;
 }
 
 .checkout-address-preview>div {
@@ -331,7 +331,7 @@ button.primary:hover,
 }
 
 :root[data-theme="dark"] .checkout-address-preview {
-  background: linear-gradient(145deg, rgba(43,40,61,.96), rgba(34,48,57,.94));
+  background: linear-gradient(145deg, rgba(40,61,49,.96), rgba(34,48,57,.94));
 }
 
 .site-header .header-actions>button:focus-visible,
@@ -341,7 +341,7 @@ button.primary:hover,
 .bottom-nav-item:focus-visible,
 .qty>button:focus-visible,
 .product-card .compare-icon-btn:focus-visible {
-  outline: 3px solid rgba(120, 91, 218, .38);
+  outline: 3px solid rgba(44,155,90,.38);
   outline-offset: 3px;
 }
 
@@ -350,8 +350,8 @@ button.primary:hover,
   width: 100%;
   height: 100%;
   transform-origin: right center;
-  background: linear-gradient(90deg, #a788ff, #7252df);
-  box-shadow: 0 1px 8px rgba(114, 82, 223, .42);
+  background: linear-gradient(90deg, #67c18c, #2c9b5a);
+  box-shadow: 0 1px 8px rgba(44,155,90,.42);
 }
 
 .welcome-screen {
@@ -362,8 +362,8 @@ button.primary:hover,
   align-content: center;
   justify-items: center;
   gap: 12px;
-  color: #332b59;
-  background: rgba(248, 246, 255, .76);
+  color: #2b593e;
+  background: rgba(246,255,251,.76);
   -webkit-backdrop-filter: blur(13px);
   backdrop-filter: blur(13px);
   animation: welcome-appear .45s ease both;
@@ -373,7 +373,7 @@ button.primary:hover,
   width: 82px;
   height: 82px;
   object-fit: contain;
-  filter: drop-shadow(0 10px 24px rgba(103, 78, 195, .2));
+  filter: drop-shadow(0 10px 24px rgba(50,149,91,.2));
 }
 
 .welcome-screen strong {
@@ -382,7 +382,7 @@ button.primary:hover,
 }
 
 .welcome-screen span {
-  color: #77718d;
+  color: #586e62;
   font-size: 13px;
   animation: welcome-rise .65s .16s ease both;
 }
@@ -410,29 +410,29 @@ button.primary:hover,
   height: 100%;
   min-height: 120px;
   overflow: hidden;
-  border: 1px solid rgba(126, 104, 210, .12);
+  border: 1px solid rgba(46,153,90,.12);
   background:
     radial-gradient(ellipse at 18% 18%, rgba(255,255,255,.96), transparent 38%),
-    radial-gradient(ellipse at 88% 85%, rgba(127,100,218,.22), transparent 52%),
-    linear-gradient(135deg, #f3edff 0%, #e8f3fb 52%, #e1f4ef 100%);
+    radial-gradient(ellipse at 88% 85%, rgba(44,155,90,.22), transparent 52%),
+    linear-gradient(135deg, #f5f7f6 0%, #e8f3fb 52%, #e1f4ef 100%);
 }
 
 .product-artwork .artwork-mark {
   width: 62px;
   height: 62px;
-  color: #7354ce;
-  background: linear-gradient(145deg, rgba(255,255,255,.88), rgba(226,219,251,.66));
+  color: #2c9b5a;
+  background: linear-gradient(145deg, rgba(255,255,255,.88), rgba(232,238,235,.66));
 }
 
 .product-artwork>b {
-  color: #514274;
+  color: #427457;
   font-size: 12px;
   font-weight: 800;
 }
 
 .product-artwork>small,
 .product-artwork>i {
-  color: #77718f;
+  color: #586f61;
 }
 
 .product-image>img,
@@ -465,10 +465,10 @@ button.primary:hover,
 .product-rating button {
   width: 31px;
   height: 31px;
-  border: 1px solid rgba(117, 97, 234, .2);
+  border: 1px solid rgba(44,155,90,.2);
   border-radius: 9px;
   background: rgba(255,255,255,.72);
-  color: #a9a4b9;
+  color: #86a292;
   font-size: 19px;
   cursor: pointer;
   transition: color .18s ease, transform .18s ease, background .18s ease;
@@ -477,8 +477,8 @@ button.primary:hover,
 .product-rating button:hover,
 .product-rating button.selected {
   transform: translateY(-2px);
-  background: #f1edff;
-  color: #805fd6;
+  background: #f5f7f6;
+  color: #2c9b5a;
 }
 
 .filters .brand-options input[type="checkbox"],
@@ -487,7 +487,7 @@ button.primary:hover,
   height: 19px;
   flex: 0 0 19px;
   appearance: none;
-  border: 1.5px solid #c9c2de;
+  border: 1.5px solid #74b48f;
   border-radius: 50%;
   background: var(--surface, #fff);
   accent-color: transparent;
@@ -498,9 +498,9 @@ button.primary:hover,
 .filters .brand-options input[type="checkbox"]:checked,
 .filters .check-filter input[type="checkbox"]:checked {
   transform: scale(1.04);
-  border-color: #785bda;
-  background: radial-gradient(circle, #fff 0 2px, #785bda 2.5px 100%);
-  box-shadow: 0 0 0 3px rgba(120, 91, 218, .12);
+  border-color: #2c9b5a;
+  background: radial-gradient(circle, #fff 0 2px, #2c9b5a 2.5px 100%);
+  box-shadow: 0 0 0 3px rgba(44,155,90,.12);
 }
 
 .filters .brand-options input[type="checkbox"]:focus-visible,
@@ -508,7 +508,7 @@ button.primary:hover,
 .product-rating button:focus-visible,
 .admin-page button:focus-visible,
 .admin-page a:focus-visible {
-  outline: 3px solid rgba(120, 91, 218, .34);
+  outline: 3px solid rgba(44,155,90,.34);
   outline-offset: 2px;
 }
 
@@ -523,26 +523,26 @@ button.primary:hover,
 .bottom-nav .bottom-nav-item[aria-current="page"],
 .bottom-nav .bottom-nav-item.is-route-active,
 .bottom-nav .bottom-nav-item[aria-expanded="true"] {
-  color: #6344ca !important;
+  color: #2c9b5a !important;
   background: transparent !important;
 }
 
 .bottom-nav .bottom-nav-item[aria-current="page"] .nav-icon,
 .bottom-nav .bottom-nav-item.is-route-active .nav-icon,
 .bottom-nav .bottom-nav-item[aria-expanded="true"] .nav-icon {
-  color: #6344ca !important;
+  color: #2c9b5a !important;
 }
 
 .bottom-nav .bottom-nav-item[aria-current="page"] small,
 .bottom-nav .bottom-nav-item.is-route-active small,
 .bottom-nav .bottom-nav-item[aria-expanded="true"] small {
-  color: #6344ca !important;
+  color: #2c9b5a !important;
 }
 
 .bottom-nav .bottom-nav-item[aria-current="page"] .nav-icon>svg,
 .bottom-nav .bottom-nav-item.is-route-active .nav-icon>svg,
 .bottom-nav .bottom-nav-item[aria-expanded="true"] .nav-icon>svg {
-  stroke: #6344ca !important;
+  stroke: #2c9b5a !important;
 }
 
 .cart-item {
@@ -550,10 +550,10 @@ button.primary:hover,
   grid-template-columns: 84px minmax(0, 1fr) auto auto auto;
   gap: 12px;
   padding: 14px;
-  border: 1px solid rgba(119, 96, 198, .13);
+  border: 1px solid rgba(52,146,92,.13);
   border-radius: 18px;
-  background: linear-gradient(135deg, rgba(255,255,255,.92), rgba(246,243,255,.72));
-  box-shadow: 0 10px 28px rgba(55, 42, 105, .055);
+  background: linear-gradient(135deg, rgba(255,255,255,.92), rgba(248,250,249,.72));
+  box-shadow: 0 10px 28px rgba(42,105,68,.055);
 }
 
 .cart-item>.product-artwork {
@@ -583,10 +583,10 @@ button.primary:hover,
   gap: 7px;
   min-height: 45px;
   padding: 7px;
-  border: 1px solid rgba(119, 96, 198, .12);
+  border: 1px solid rgba(52,146,92,.12);
   border-radius: 12px;
-  background: rgba(248, 246, 255, .68);
-  color: #675a9b;
+  background: rgba(246,255,251,.68);
+  color: #497e5f;
   font-size: 11px;
   text-align: center;
 }
@@ -600,16 +600,16 @@ button.primary:hover,
 .cart-summary {
   position: sticky;
   top: 100px;
-  border: 1px solid rgba(119, 96, 198, .15);
+  border: 1px solid rgba(52,146,92,.15);
   border-radius: 18px;
-  background: linear-gradient(150deg, rgba(255,255,255,.96), rgba(247,244,255,.84));
-  box-shadow: 0 14px 36px rgba(55, 42, 105, .08);
+  background: linear-gradient(150deg, rgba(255,255,255,.96), rgba(244,255,250,.84));
+  box-shadow: 0 14px 36px rgba(42,105,68,.08);
 }
 
 .cart-continue-shopping {
   display: block;
   margin-top: 12px;
-  color: #7154cb;
+  color: #2e995b;
   font-size: 12px;
   text-align: center;
 }
@@ -624,19 +624,19 @@ button.primary:hover,
   align-self: start;
   max-height: calc(100vh - 110px);
   overflow: auto;
-  border: 1px solid rgba(119, 96, 198, .14);
+  border: 1px solid rgba(52,146,92,.14);
   border-radius: 18px;
-  background: linear-gradient(165deg, #fff, #f5f2ff);
-  box-shadow: 0 12px 30px rgba(55, 42, 105, .07);
+  background: linear-gradient(165deg, #fff, #f2fff9);
+  box-shadow: 0 12px 30px rgba(42,105,68,.07);
 }
 
 .admin-page>section {
   min-width: 0;
   padding: clamp(14px, 2.4vw, 26px);
-  border: 1px solid rgba(119, 96, 198, .12);
+  border: 1px solid rgba(52,146,92,.12);
   border-radius: 20px;
   background: rgba(255,255,255,.72);
-  box-shadow: 0 12px 34px rgba(55, 42, 105, .055);
+  box-shadow: 0 12px 34px rgba(42,105,68,.055);
 }
 
 .admin-trends {
@@ -649,9 +649,9 @@ button.primary:hover,
 .admin-trend-card {
   min-width: 0;
   padding: 16px;
-  border: 1px solid rgba(119, 96, 198, .14);
+  border: 1px solid rgba(52,146,92,.14);
   border-radius: 16px;
-  background: linear-gradient(150deg, #fff, #f7f5ff);
+  background: linear-gradient(150deg, #fff, #f9fbfa);
 }
 
 .admin-trend-card>header {
@@ -669,8 +669,8 @@ button.primary:hover,
 .admin-trend-card header span {
   padding: 4px 8px;
   border-radius: 30px;
-  background: #eee9ff;
-  color: #6951bd;
+  background: #f2f6f4;
+  color: #37905c;
   font-size: 10px;
 }
 
@@ -696,7 +696,7 @@ button.primary:hover,
 .admin-trend-column strong {
   width: 100%;
   overflow: hidden;
-  color: #77718d;
+  color: #586e62;
   font-size: 9px;
   text-align: center;
   text-overflow: ellipsis;
@@ -707,8 +707,8 @@ button.primary:hover,
   width: min(100%, 28px);
   min-height: 5px;
   border-radius: 8px 8px 3px 3px;
-  background: linear-gradient(180deg, #ae94fa, #7252df);
-  box-shadow: 0 5px 12px rgba(114, 82, 223, .16);
+  background: linear-gradient(180deg, #67c18c, #2c9b5a);
+  box-shadow: 0 5px 12px rgba(44,155,90,.16);
 }
 
 .admin-trend-column small {
@@ -759,8 +759,8 @@ button.primary:hover,
   overflow: hidden;
   padding: 5px 9px;
   border-radius: 20px;
-  background: #f0edff;
-  color: #6752ba;
+  background: #f5f7f6;
+  color: #398e5c;
   font-size: 10px;
   text-overflow: ellipsis;
 }
@@ -769,18 +769,18 @@ button.primary:hover,
   width: 100%;
   min-height: 42px;
   padding: 7px;
-  border: 1px dashed rgba(119, 96, 198, .35);
+  border: 1px dashed rgba(52,146,92,.35);
   border-radius: 10px;
-  background: rgba(247,245,255,.72);
+  background: rgba(249,251,250,.72);
 }
 
 .product-page .detail-sections>section,
 .auth-box,
 .comparison-controls,
 .comparison-card {
-  border-color: rgba(119, 96, 198, .15);
+  border-color: rgba(52,146,92,.15);
   border-radius: 18px;
-  box-shadow: 0 10px 30px rgba(55, 42, 105, .055);
+  box-shadow: 0 10px 30px rgba(42,105,68,.055);
 }
 
 .auth-page {
@@ -793,17 +793,17 @@ button.primary:hover,
 .auth-box {
   width: min(100%, 470px);
   padding: clamp(20px, 4vw, 34px);
-  border: 1px solid rgba(119, 96, 198, .17);
+  border: 1px solid rgba(52,146,92,.17);
   background:
-    radial-gradient(circle at 100% 0, rgba(151, 127, 237, .12), transparent 34%),
-    linear-gradient(145deg, rgba(255,255,255,.96), rgba(247,244,255,.85));
+    radial-gradient(circle at 100% 0, rgba(103,193,140,.12), transparent 34%),
+    linear-gradient(145deg, rgba(255,255,255,.96), rgba(244,255,250,.85));
 }
 
 .auth-box input:focus,
 .account-page input:focus,
 .account-page textarea:focus {
-  border-color: rgba(120, 91, 218, .62);
-  box-shadow: 0 0 0 3px rgba(120, 91, 218, .1);
+  border-color: rgba(44,155,90,.62);
+  box-shadow: 0 0 0 3px rgba(44,155,90,.1);
 }
 
 .account-page {
@@ -813,23 +813,23 @@ button.primary:hover,
 
 .account-page>aside,
 .account-page>section {
-  border: 1px solid rgba(119, 96, 198, .14);
+  border: 1px solid rgba(52,146,92,.14);
   border-radius: 18px;
-  background: linear-gradient(150deg, rgba(255,255,255,.94), rgba(247,245,255,.78));
-  box-shadow: 0 10px 28px rgba(55, 42, 105, .055);
+  background: linear-gradient(150deg, rgba(255,255,255,.94), rgba(249,251,250,.78));
+  box-shadow: 0 10px 28px rgba(42,105,68,.055);
 }
 
 .account-page>aside a.active,
 .account-page>aside a:hover {
   border-radius: 10px;
-  background: rgba(120, 91, 218, .1);
-  color: #6848c6;
+  background: rgba(44,155,90,.1);
+  color: #2f985b;
 }
 
 .account-page .account-cards article {
-  border: 1px solid rgba(119, 96, 198, .14);
+  border: 1px solid rgba(52,146,92,.14);
   border-radius: 14px;
-  background: rgba(250,248,255,.82);
+  background: rgba(248,255,252,.82);
 }
 
 .comparison-page {
@@ -840,20 +840,20 @@ button.primary:hover,
 :root[data-theme="dark"] .account-page>aside,
 :root[data-theme="dark"] .account-page>section,
 :root[data-theme="dark"] .account-page .account-cards article {
-  background: linear-gradient(145deg, rgba(43,40,61,.96), rgba(34,48,57,.94));
+  background: linear-gradient(145deg, rgba(40,61,49,.96), rgba(34,48,57,.94));
 }
 
 :root[data-theme="dark"] .product-artwork {
   background:
     radial-gradient(ellipse at 18% 18%, rgba(255,255,255,.12), transparent 38%),
-    radial-gradient(ellipse at 88% 85%, rgba(127,100,218,.25), transparent 52%),
-    linear-gradient(135deg, #29243b 0%, #263342 52%, #1f3838 100%);
+    radial-gradient(ellipse at 88% 85%, rgba(44,155,90,.25), transparent 52%),
+    linear-gradient(135deg, #243b2e 0%, #263342 52%, #1f3838 100%);
 }
 
 :root[data-theme="dark"] .product-artwork>b,
 :root[data-theme="dark"] .product-artwork>small,
 :root[data-theme="dark"] .product-artwork>i {
-  color: #e3dcff;
+  color: #ebf0ed;
 }
 
 :root[data-theme="dark"] .cart-item,
@@ -861,7 +861,7 @@ button.primary:hover,
 :root[data-theme="dark"] .admin-page>section,
 :root[data-theme="dark"] .admin-page>aside,
 :root[data-theme="dark"] .admin-trend-card {
-  background: linear-gradient(145deg, rgba(43,40,61,.96), rgba(34,48,57,.94));
+  background: linear-gradient(145deg, rgba(40,61,49,.96), rgba(34,48,57,.94));
 }
 
 @media (max-width: 760px) {

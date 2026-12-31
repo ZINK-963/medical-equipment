@@ -1,0 +1,123 @@
+{
+  "license": "Unsplash License",
+  "licenseUrl": "https://unsplash.com/license",
+  "assets": {
+    "category-home.jpg": "https://unsplash.com/photos/blood-pressure-monitor-with-grey-cuff-i1iqQRLULlg",
+    "category-diagnostic.jpg": "https://unsplash.com/photos/a-modern-stethoscope-on-a-white-background-XBX9DepYQYQ",
+    "category-consumable.jpg": "https://unsplash.com/photos/stethoscope-and-medical-supplies-on-white-S1v7hVUiCg0",
+    "category-rehab.jpg": "https://unsplash.com/photos/person-adjusting-white-mobility-walker-frame-mcHXDyANaMM",
+    "category-elderly.jpg": "https://unsplash.com/photos/a-woman-in-a-pink-dress-walking-with-a-walker-86wYWE747FI",
+    "category-hospital.jpg": "https://unsplash.com/photos/operating-room-with-surgical-table-DE6rYp1nAho",
+    "category-lab.jpg": "https://unsplash.com/photos/white-and-black-microscope-on-white-surface-JdtUKqGdqw8",
+    "category-dental.jpg": "https://unsplash.com/photos/dental-mirror-and-explorer-tool-ux18C551ghI",
+    "category-mother.jpg": "https://unsplash.com/photos/two-white-milk-bottles-7PtZqfr-C10",
+    "category-first-aid.jpg": "https://unsplash.com/photos/orange-erste-hilfe-med-kit-j-ped4HD32Q",
+    "subcategory-blood-pressure-monitor.webp": "https://unsplash.com/photos/blood-pressure-monitor-with-grey-cuff-i1iqQRLULlg",
+    "subcategory-scale.webp": "https://unsplash.com/photos/person-standing-on-white-digital-bathroom-scale-5jctAMjz21A",
+    "subcategory-humidifier-air-purifier.webp": "https://unsplash.com/photos/a-white-air-conditioner-sitting-under-a-table-oodKiqDIyCE",
+    "subcategory-heater.webp": "https://unsplash.com/photos/a-close-up-of-a-heater-in-the-dark-7DrlKDr4Srw",
+    "subcategory-breast-pump.webp": "https://unsplash.com/photos/a-person-holding-a-baby-9AbnIn30Iao",
+    "subcategory-massage-table.webp": "https://unsplash.com/photos/a-massage-table-in-a-spa-room-with-orange-walls-NTU761-D3i4",
+    "subcategory-body-massager.webp": "https://unsplash.com/photos/person-holding-black-and-gray-cordless-hand-drill-WEWNcAlPJlg",
+    "subcategory-neck-shoulder-massager.webp": "https://unsplash.com/photos/massage-is-being-administered-to-a-persons-back-nMVUTY8_gGw",
+    "subcategory-foot-massager.webp": "https://unsplash.com/photos/a-person-standing-on-top-of-a-wooden-floor-FOhZ2ZMwr1I",
+    "subcategory-massage-chair-cover.webp": "https://unsplash.com/photos/black-and-brown-leather-padded-armchair-UxYq1Fw1dls",
+    "subcategory-massage-sofa.webp": "https://unsplash.com/photos/black-and-gray-car-steering-wheel-U3mk9zRVrRw",
+    "subcategory-seat-cushion.webp": "https://unsplash.com/photos/a-close-up-of-a-black-pillow-on-a-white-surface-Cww2H1lxgD8",
+    "subcategory-wheelchair.jpg": "https://unsplash.com/photos/black-and-gray-wheelchair-on-blue-floor-7NoYTT9OmiI"
+  },
+  "otherAssets": {
+    "subcategory-thermometer.jpg": {
+      "source": "https://www.flickr.com/photos/185514373@N06/49063385728",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "subcategory-orthopedic-pillow.jpg": {
+      "source": "https://commons.wikimedia.org/wiki/File:Travel_Pillow.jpg",
+      "artist": "Takahiro Yamagiwa",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/"
+    },
+    "subcategory-lumbar-support.jpg": {
+      "source": "https://commons.wikimedia.org/wiki/File:Pillows_on_a_hotel_bed.jpg",
+      "artist": "Amin",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "subcategory-bedding.jpg": {
+      "source": "https://commons.wikimedia.org/wiki/File:Bettwaesche.jpg",
+      "artist": "Monster4711",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "subcategory-cervical-collar.jpg": {
+      "source": "https://commons.wikimedia.org/wiki/File:Cervical_collar.jpg",
+      "artist": "Pagemaker787",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "subcategory-pregnancy-and-baby.jpg": {
+      "source": "https://commons.wikimedia.org/wiki/File:PregnantWoman.jpg",
+      "artist": "Ken Hammond (USDA)",
+      "license": "Public domain"
+    },
+    "subcategory-compression-stockings.jpg": {
+      "source": "https://commons.wikimedia.org/wiki/File:Kompressionstruempfe.JPG",
+      "artist": "Enter",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "subcategory-tens-therapy.jpg": {
+      "source": "https://commons.wikimedia.org/wiki/File:Tens.jpg",
+      "artist": "Yeza",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "subcategory-air-mattress.jpg": {
+      "source": "https://commons.wikimedia.org/wiki/File:Guest_Bed_Type_Air_Mattress_With_Fake_Felt.jpg",
+      "artist": "Ingolfson",
+      "license": "Public domain"
+    },
+    "subcategory-suction-machine.jpg": {
+      "source": "https://commons.wikimedia.org/wiki/File:LaerdalPortableSuction.jpg",
+      "artist": "PeterEasthope",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "subcategory-ecg-machine.jpg": {
+      "source": "https://commons.wikimedia.org/wiki/File:Electrocardiogram_demonstration_Wellcome_L0009603.jpg",
+      "artist": "Wellcome Collection",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    "subcategory-fetal-doppler.jpg": {
+      "source": "https://commons.wikimedia.org/wiki/File:Fetal_doppler_-_Ultrasound_-_5412.jpg",
+      "artist": "Amada44",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    "subcategory-radiology-viewer.jpg": {
+      "source": "https://commons.wikimedia.org/wiki/File:Radiologist_interpreting_MRI.jpg",
+      "artist": "The Medical Futurist editors",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    "subcategory-laryngoscope.jpg": {
+      "source": "https://commons.wikimedia.org/wiki/File:Laryngoscope.jpg",
+      "artist": "ignis",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    "subcategory-otoscope.jpg": {
+      "source": "https://commons.wikimedia.org/wiki/File:Ototskop_mit_Ohrtrichtern.jpg",
+      "artist": "GO (MedPlus Medizintechnik GmbH)",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    "subcategory-examination-lamp.jpg": {
+      "source": "https://commons.wikimedia.org/wiki/File:US_Navy_090901-N-5617R-056_Navy_optometrist_Lt._Thuong_Le,_from_Dallas,_administers_a_slit_lamp_eye_exam_to_Ship%27s_Serviceman_Seaman_Alfernan_Fernandez_at_Branch_Medical_Clinic_Naval_Base_San_Diego.jpg",
+      "artist": "U.S. Navy photo by Mass Communication Specialist 3rd Class Rialyn Rodrigo",
+      "license": "Public domain"
+    }
+  }
+}
