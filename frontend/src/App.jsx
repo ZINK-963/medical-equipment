@@ -234,7 +234,8 @@ function Home(){
     <section className="container home-category-section" aria-label="دسته‌بندی‌های منتخب">
       <SectionTitle title="دسته‌بندی محصولات" subtitle="محصولات موردنیازتان را بر اساس دسته پیدا کنید"/>
       {error&&<div className="form-error" role="alert">برخی اطلاعات فروشگاه بارگذاری نشد: {error}</div>}
-      <div className="category-showcase">
+      <p className="category-showcase-hint">برای دیدن دسته‌های بیشتر، ردیف را افقی بکشید</p>
+      <div className="category-showcase" role="region" aria-label="دسته‌بندی‌های منتخب؛ برای مشاهدهٔ موارد بیشتر افقی حرکت دهید" tabIndex={0}>
       {categoryCards.map(category=><Link key={category.id} className="showcase-card" data-category={category.slug} to={`/category/${category.slug}`}>
         <div className="showcase-image"><img src={category.image||`${import.meta.env.BASE_URL}images/categories/${categoryImages[category.slug]||'category-home.jpg'}`} alt={category.name} loading="lazy" decoding="async" onError={event=>{
           const image=event.currentTarget;
